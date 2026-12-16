@@ -1,8 +1,8 @@
-# Lana & Luz
+# Alma's
 
-**Live site:** <https://reyesxtech.github.io/lana-y-luz/>
+**Live site:** <https://reyesxtech.github.io/almas/>
 
-Static, dependency-free storefront website for **Lana & Luz**, a handmade knitwear studio in Havana, Cuba. The page content is in Spanish because it targets local customers; the codebase is plain HTML, CSS and vanilla JavaScript with no build step.
+Static, dependency-free storefront website for **Alma's**, a handmade knitwear studio in Havana, Cuba. The page content is in Spanish because it targets local customers; the codebase is plain HTML, CSS and vanilla JavaScript with no build step.
 
 ## English overview
 
@@ -11,13 +11,14 @@ Static, dependency-free storefront website for **Lana & Luz**, a handmade knitwe
 - **Features:** responsive layout, collection filters, scroll-reveal animations, FAQ accordion, order form that pre-fills a WhatsApp message, self-hosted fonts, and technical SEO (canonical, hreflang, Open Graph, Twitter Card, JSON-LD for `Store`, `ItemList` and `FAQPage`, plus `robots.txt`, `sitemap.xml` and `site.webmanifest`).
 - **Hosting:** GitHub Pages, published from the `main` branch root.
 - **Project structure:** `index.html` (content, metadata, structured data), `styles.css` (design and responsive rules), `script.js` (contact config and interactions), `assets/` (illustrations, fonts, icons, social image).
-- **Before going live:** WhatsApp number, Instagram handle, email, prices, testimonials and shipping terms are example values. Replace them with the real business details before promoting the site.
-- **Pending visuals:** two real product photos are intentionally kept out of this repository (see `.gitignore`) and will be used later to upgrade the catalog images.
+- **Before going live:** prices, testimonials and shipping terms are still example values. Replace them with the real business details before promoting the site.
+- **Brand assets:** the knitted sunset poster is `assets/almas-slogan.jpg` and the hero animates it as if it were being knitted stitch by stitch.
+- **Pending visuals:** the second real product photo is intentionally kept out of this repository (see `.gitignore`) and will be used later to upgrade the catalog images.
 - **Detailed guide:** the complete customization, SEO, marketing and maintenance documentation remains in Spanish below.
 
 ---
 
-# Guía en español — Lana & Luz
+# Guía en español — Alma's
 
 Sitio estático, sin frameworks ni build, pensado para vender piezas tejidas por encargo desde La Habana (Cuba). Incluye catálogo, proceso, testimonios, preguntas frecuentes, formulario que arma el mensaje de WhatsApp y SEO técnico listo para publicar.
 
@@ -43,7 +44,8 @@ Abre <http://localhost:8080>. También puedes abrir `index.html` directamente, a
 | `assets/*.svg` | Ilustraciones originales de marca (héroe y productos). |
 | `assets/*.png` | Versiones PNG para redes sociales, schema y sitemap. |
 | `assets/fonts/` | Tipografías locales (funciona sin Google Fonts). |
-| `assets/og-image.png` | Imagen para compartir en WhatsApp, Facebook, LinkedIn, etc. |
+| `assets/og-image.jpg` | Imagen para compartir en WhatsApp, Facebook, LinkedIn, etc. |
+| `assets/almas-slogan.jpg` | Cartel de marca (sol tejido + Alma's) que se anima en el héroe. |
 | `robots.txt`, `sitemap.xml` | Indexación en buscadores. |
 | `site.webmanifest` | Icono y datos al instalar en el móvil. |
 
@@ -55,30 +57,29 @@ Abre `script.js` y cambia el bloque `CONFIG`:
 
 ```js
 const CONFIG = {
-  whatsapp: "5355555555",       // 53 + número, sin + ni espacios
-  phoneDisplay: "+53 5 555 5555",
-  instagram: "lanauluz",
-  email: "hola@lanaluz.cu",
-  defaultMessage: "Hola, vengo desde la web de Lana & Luz. Me gustaría hacer un pedido.",
+  whatsapp: "5356386070",       // 53 + número, sin + ni espacios
+  phoneDisplay: "+53 5638 6070",
+  instagram: "ranalauraoliva",
+  defaultMessage: "Hola, vengo desde la web de Alma's. Me gustaría hacer un pedido.",
 };
 ```
 
-Todos los botones de WhatsApp, Instagram y email se actualizan solos, incluido el texto visible del pie de página.
+Todos los botones de WhatsApp e Instagram se actualizan solos, incluido el texto visible del pie de página.
 
-> Los enlaces del HTML llevan un número/email de respaldo para funcionar sin JavaScript. Al cambiar `CONFIG`, el JS los sobrescribe; si quieres que el respaldo también quede actualizado (por ejemplo, para navegación sin JS), busca y reemplaza `5355555555`, `lanauluz` y `hola@lanaluz.cu` en `index.html`.
+> Los enlaces del HTML llevan el número y el usuario de respaldo para funcionar sin JavaScript. Al cambiar `CONFIG`, el JS los sobrescribe; si quieres que el respaldo también quede actualizado (por ejemplo, para navegación sin JS), busca y reemplaza `5356386070` y `ranalauraoliva` en `index.html`.
 
 Después actualiza también estos datos “fijos” en `index.html`:
 
-- `telephone` y `email` dentro del JSON-LD (`Store`).
+- `telephone` dentro del JSON-LD (`Store`).
 - `sameAs` con la URL real de Instagram.
 - `addressLocality`, `addressRegion` y `addressCountry` si cambias de ciudad/país.
 - El texto del pie de página (“La Habana, Cuba”) y la franja superior.
 
 ### 3.2 Dominio
 
-La web está publicada con GitHub Pages en `https://reyesxtech.github.io/lana-y-luz/`, y todas las URL absolutas de `index.html`, `robots.txt` y `sitemap.xml` ya apuntan ahí.
+La web está publicada con GitHub Pages en `https://reyesxtech.github.io/almas/`, y todas las URL absolutas de `index.html`, `robots.txt` y `sitemap.xml` ya apuntan ahí.
 
-Si conectas un dominio propio (por ejemplo `lanaluz.cu`), sustituye `https://reyesxtech.github.io/lana-y-luz/` por `https://lanaluz.cu/` en:
+Si conectas un dominio propio (por ejemplo `tudominio.com`), sustituye `https://reyesxtech.github.io/almas/` por `https://tudominio.com/` en:
 
 - `index.html`: `canonical`, `og:url`, `og:image`, `twitter:image`, `hreflang` y todos los `@id`/URL del JSON-LD.
 - `robots.txt`: línea `Sitemap`.
@@ -208,7 +209,7 @@ Consejos para Cuba:
 7. **Programa de referidos:** 10 % para quien recomienda y 10 % para la nueva clienta.
 8. **Colaboraciones:** cafeterías, floristerías, boutiques de bebés, fotógrafas y ferias locales. Intercambio de contenido o comisión.
 9. **Google Business Profile:** publica fotos y novedades; aparece en búsquedas “tejidos cerca de mí”.
-10. **Email/WhatsApp Club Lana & Luz:** lista para avisar de nuevas colecciones y cupos antes que nadie.
+10. **Email/WhatsApp Club Alma's:** lista para avisar de nuevas colecciones y cupos antes que nadie.
 11. **Publicidad:** empieza con 5–10 USD/día en Instagram/Facebook, radio local y público similar a tus clientas. Mide clics a WhatsApp, no solo “me gusta”.
 12. **Turismo:** si vendes a visitantes, añade precios en USD, envíos internacionales y una versión en inglés.
 
@@ -232,7 +233,7 @@ Consejos para Cuba:
 
 - Colaborar con 2 negocios locales.
 - Participar en una feria o pop-up.
-- Crear el Club Lana & Luz y captar suscriptoras.
+- Crear el Club Alma's y captar suscriptoras.
 - Revisar PageSpeed y corregir lo que frene la carga.
 
 **Días 61–90**

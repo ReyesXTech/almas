@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Lana & Luz — Hoja de estilos principal
+   Alma's — Hoja de estilos principal
    Paleta cálida, tipografía editorial y componentes reutilizables.
    ========================================================================== */
 
@@ -61,23 +61,23 @@ ul, ol { padding: 0; list-style: none; }
 
 /* ---------- Variables ---------- */
 :root {
-  --cream: #faf6ef;
-  --paper: #fffdf9;
-  --sand: #f0e7d8;
-  --sand-deep: #e6dac6;
-  --ink: #27211a;
-  --ink-soft: #3b332a;
-  --muted: #6d6156;
-  --terracotta: #b4553a;
-  --terracotta-dark: #93412b;
-  --sage: #77836a;
-  --sage-soft: #e3e8dc;
-  --gold: #c9973f;
-  --line: rgba(39, 33, 26, 0.13);
-  --line-soft: rgba(39, 33, 26, 0.07);
-  --shadow-sm: 0 2px 10px rgba(39, 33, 26, 0.05);
-  --shadow-md: 0 14px 40px rgba(39, 33, 26, 0.1);
-  --shadow-lg: 0 30px 80px rgba(39, 33, 26, 0.16);
+  --cream: #fdf5ea;
+  --paper: #fffaf2;
+  --sand: #f4e4cf;
+  --sand-deep: #ecd7bd;
+  --ink: #2a1d1a;
+  --ink-soft: #3c2a24;
+  --muted: #6f574c;
+  --terracotta: #bf4630;
+  --terracotta-dark: #98301f;
+  --sage: #5b6a48;
+  --sage-soft: #e7e8d6;
+  --gold: #d99a3e;
+  --line: rgba(42, 29, 26, 0.13);
+  --line-soft: rgba(42, 29, 26, 0.07);
+  --shadow-sm: 0 2px 10px rgba(42, 29, 26, 0.05);
+  --shadow-md: 0 14px 40px rgba(42, 29, 26, 0.1);
+  --shadow-lg: 0 30px 80px rgba(42, 29, 26, 0.16);
   --radius-sm: 10px;
   --radius: 18px;
   --radius-lg: 30px;
@@ -161,7 +161,7 @@ h1 em, h2 em {
   height: 7px;
   border-radius: 50%;
   background: var(--terracotta);
-  box-shadow: 0 0 0 4px rgba(180, 85, 58, 0.14);
+  box-shadow: 0 0 0 4px rgba(191, 70, 48, 0.16);
 }
 
 /* ---------- Botones ---------- */
@@ -184,12 +184,12 @@ h1 em, h2 em {
   text-align: center;
   transition: transform 0.25s var(--ease), background-color 0.25s var(--ease),
     box-shadow 0.25s var(--ease), border-color 0.25s var(--ease);
-  box-shadow: 0 8px 20px rgba(180, 85, 58, 0.22);
+  box-shadow: 0 8px 20px rgba(191, 70, 48, 0.24);
 }
 .btn:hover {
   background: var(--terracotta-dark);
   transform: translateY(-2px);
-  box-shadow: 0 14px 28px rgba(180, 85, 58, 0.28);
+  box-shadow: 0 14px 28px rgba(191, 70, 48, 0.3);
 }
 .btn:active { transform: translateY(0); }
 
@@ -200,7 +200,7 @@ h1 em, h2 em {
   box-shadow: none;
 }
 .btn-ghost:hover {
-  background: rgba(39, 33, 26, 0.05);
+  background: rgba(42, 29, 26, 0.05);
   border-color: var(--ink);
   box-shadow: none;
 }
@@ -248,7 +248,7 @@ h1 em, h2 em {
   position: sticky;
   top: 0;
   z-index: 90;
-  background: rgba(250, 246, 239, 0.88);
+  background: rgba(253, 245, 234, 0.9);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
   border-bottom: 1px solid transparent;
@@ -256,7 +256,7 @@ h1 em, h2 em {
 }
 .site-header.is-scrolled {
   border-bottom-color: var(--line-soft);
-  box-shadow: 0 10px 30px rgba(39, 33, 26, 0.06);
+  box-shadow: 0 10px 30px rgba(42, 29, 26, 0.06);
 }
 
 .nav {
@@ -431,6 +431,25 @@ body.nav-open { overflow: hidden; }
 }
 .hero-frame:hover img { transform: scale(1.035); }
 
+/* Animación de bienvenida: el cartel se teje hilera a hilera */
+html.js [data-knit-reveal] .knit-image { opacity: 0; }
+[data-knit-reveal] .knit-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity 0.7s ease 0.15s;
+}
+[data-knit-reveal].is-revealed .knit-canvas { opacity: 0; }
+html.js [data-knit-reveal].is-revealed .knit-image {
+  opacity: 1;
+  transition: opacity 0.45s ease;
+}
+
 .hero-sticker {
   position: absolute;
   display: flex;
@@ -439,7 +458,7 @@ body.nav-open { overflow: hidden; }
   padding: 0.75rem 1.05rem;
   background: rgba(255, 253, 249, 0.94);
   backdrop-filter: blur(8px);
-  border: 1px solid rgba(39, 33, 26, 0.08);
+  border: 1px solid rgba(42, 29, 26, 0.08);
   border-radius: 14px;
   box-shadow: var(--shadow-md);
   font-size: 0.72rem;
@@ -613,7 +632,7 @@ body.nav-open { overflow: hidden; }
   text-transform: uppercase;
   color: var(--terracotta-dark);
 }
-.product-tag--sage { color: #4d5c41; background: rgba(227, 232, 220, 0.94); }
+.product-tag--sage { color: #4d5c41; background: rgba(231, 232, 214, 0.94); }
 
 .product-body {
   display: flex;
@@ -888,7 +907,7 @@ body.nav-open { overflow: hidden; }
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(39, 33, 26, 0.28);
+  background: rgba(42, 29, 26, 0.28);
   opacity: 0;
   transition: opacity 0.3s var(--ease);
 }
@@ -979,7 +998,7 @@ body.nav-open { overflow: hidden; }
   margin-top: clamp(2rem, 5vw, 4rem);
 }
 .contact .eyebrow { color: var(--gold); }
-.contact .eyebrow-dot { background: var(--gold); box-shadow: 0 0 0 4px rgba(201, 151, 63, 0.18); }
+.contact .eyebrow-dot { background: var(--gold); box-shadow: 0 0 0 4px rgba(217, 154, 62, 0.2); }
 
 .contact-panel {
   display: grid;
@@ -1246,7 +1265,7 @@ body.nav-open .wa-float {
     padding: 0.5rem var(--gutter) 1.4rem;
     background: var(--cream);
     border-bottom: 1px solid var(--line);
-    box-shadow: 0 30px 50px rgba(39, 33, 26, 0.12);
+    box-shadow: 0 30px 50px rgba(42, 29, 26, 0.12);
     transform: translateY(-120%);
     visibility: hidden;
     transition: transform 0.35s var(--ease), visibility 0.35s;

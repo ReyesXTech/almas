@@ -1,13 +1,13 @@
 {
-  "name": "Lana & Luz — Tejidos hechos a mano",
-  "short_name": "Lana & Luz",
+  "name": "Alma's — Tejidos hechos a mano",
+  "short_name": "Alma's",
   "description": "Cardigans, bufandas, mantas y amigurumis tejidos a mano por encargo en La Habana, Cuba.",
   "lang": "es-CU",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#faf6ef",
-  "theme_color": "#faf6ef",
+  "background_color": "#fdf5ea",
+  "theme_color": "#fdf5ea",
   "icons": [
     {
       "src": "assets/favicon.svg",
