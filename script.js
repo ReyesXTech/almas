@@ -470,7 +470,7 @@ function setupKnitReveal() {
 
 /* ---------- Navegación activa ---------- */
 function setupActiveNav() {
-  const sections = ["coleccion", "proceso", "preguntas", "contacto"]
+  const sections = ["coleccion", "preguntas", "contacto"]
     .map((id) => document.getElementById(id))
     .filter(Boolean);
   const navLinks = $$(".nav-links a");

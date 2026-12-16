@@ -27,7 +27,7 @@ Monorepo for **Alma's**, a handmade knitwear studio in Havana, Cuba: a dependenc
 
 Monorepo con dos piezas:
 
-1. **Web pública estática** (`index.html`, `styles.css`, `script.js`): catálogo con carruseles de fotos, secciones de proceso, preguntas frecuentes, formulario que arma el mensaje de WhatsApp y SEO técnico.
+1. **Web pública estática** (`index.html`, `styles.css`, `script.js`): catálogo con carruseles de fotos, preguntas frecuentes, formulario que arma el mensaje de WhatsApp y SEO técnico.
 2. **Backend + panel** (`backend/main.py`, `admin.html`, `admin.js`): API FastAPI para gestionar productos, fotos y datos de contacto sin tocar código.
 
 El backend sirve también la web estática, así que en local todo funciona desde un solo servidor. Si no hay backend disponible (por ejemplo en GitHub Pages), la web usa las copias estáticas `catalog.json` y `config.public.json`.
@@ -127,7 +127,7 @@ El token se guarda en `localStorage` de ese navegador. `admin.html` incluye `noi
 - **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.jpg`.
 - **Amigurumis → Gato negro (8 USD):** `amigurumi-gato-1.jpg` … `amigurumi-gato-5.jpg`, con el aviso de que las fotos son ejemplos de encargos.
 
-Todas las piezas se anuncian como **trabajos por encargo** (barra superior, héroe, sección de colección, proceso, descripciones de producto y JSON-LD). Las fotos se pueden cambiar o añadir desde el panel de administración.
+Todas las piezas se anuncian como **trabajos por encargo** (barra superior, héroe, sección de colección, descripciones de producto y JSON-LD). Las fotos se pueden cambiar o añadir desde el panel de administración.
 
 ### 3.5 Contacto
 
@@ -202,7 +202,7 @@ La web está publicada en `https://reyesxtech.github.io/almas/`. Si conectas un 
 - Sección de amigurumis con aviso honesto: “Las fotos son ejemplos de encargos”.
 - Reduce la fricción: formulario que abre WhatsApp con el mensaje escrito.
 - Microcopy de confianza: respuesta en menos de 24 h, pago local, garantía de ajuste.
-- FAQ que resuelve objeciones (plazos, tallas, envíos, cuidado, pago).
+- FAQ que resuelve objeciones (plazos, tallas, colores disponibles, cuidado, pago).
 - Botón flotante de WhatsApp en móvil.
 - Carruseles con varias fotos por pieza y secciones por categoría.
 - Enfoque regalo: aretes y amigurumis.
