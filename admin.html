@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin · Alma's</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <style>
+    * { box-sizing: border-box; }
+    :root {
+      --cream: #fdf5ea;
+      --paper: #fffaf2;
+      --sand: #f4e4cf;
+      --ink: #2a1d1a;
+      --muted: #6f574c;
+      --terracotta: #bf4630;
+      --terracotta-dark: #98301f;
+      --line: rgba(42, 29, 26, 0.13);
+      --line-soft: rgba(42, 29, 26, 0.08);
+      --ok: #2d6a4f;
+      --danger: #b04a3a;
+    }
+    body {
+      margin: 0;
+      padding: clamp(1rem, 3vw, 2.5rem);
+      font-family: "DM Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: linear-gradient(rgba(253, 245, 234, 0.9), rgba(253, 245, 234, 0.9)),
+        url("assets/fondo-atardecer.jpg") center / cover no-repeat fixed, var(--cream);
+    }
+    .container { max-width: 980px; margin: 0 auto; }
+    h1, h2, h3 { font-family: Georgia, "Times New Roman", serif; font-weight: 500; line-height: 1.15; margin: 0; }
+    h1 { font-size: 1.9rem; }
+    h2 { font-size: 1.3rem; margin-bottom: 0.9rem; }
+    h3 { font-size: 1.05rem; }
+    p { margin: 0.4rem 0 0; color: var(--muted); }
+    a { color: var(--terracotta-dark); }
+    .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; margin-bottom: 1.4rem; }
+    .topbar p { font-size: 0.9rem; }
+    .badge-api { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border-radius: 999px; font-size: 0.76rem; font-weight: 600; background: var(--sand); color: var(--muted); }
+    .badge-api::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge-api.is-ok { background: #dcefe2; color: var(--ok); }
+    .badge-api.is-error { background: #f6dcd6; color: var(--danger); }
+    .card { background: rgba(255, 250, 242, 0.96); border: 1px solid var(--line-soft); border-radius: 16px; padding: clamp(1.1rem, 2.5vw, 1.6rem); margin-bottom: 1.2rem; box-shadow: 0 8px 26px rgba(42, 29, 26, 0.06); }
+    .hidden { display: none !important; }
+    .banner { padding: 0.9rem 1.1rem; border-radius: 12px; background: #f6dcd6; color: #7a2c1f; font-size: 0.88rem; margin-bottom: 1.2rem; }
+    label { display: block; margin: 0.8rem 0 0.3rem; font-weight: 600; font-size: 0.82rem; color: var(--ink); }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 0.9rem; }
+    input, textarea, select { width: 100%; padding: 0.58rem 0.7rem; border: 1px solid #d9cbb8; border-radius: 8px; font: inherit; color: inherit; background: #fff; }
+    input:focus, textarea:focus, select:focus { outline: none; border-color: var(--terracotta); box-shadow: 0 0 0 3px rgba(191, 70, 48, 0.14); }
+    textarea { resize: vertical; }
+    button { font: inherit; cursor: pointer; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.62rem 1.15rem; margin-top: 1rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 0.88rem; transition: background-color 0.2s; }
+    .btn:hover { background: #3d2a24; }
+    .btn--primary { background: var(--terracotta); color: #fff; }
+    .btn--primary:hover { background: var(--terracotta-dark); }
+    .btn--ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    .btn--ghost:hover { background: rgba(42, 29, 26, 0.05); }
+    .btn--danger { background: var(--danger); color: #fff; margin-top: 0; padding: 0.45rem 0.85rem; font-size: 0.8rem; }
+    .btn--danger:hover { background: #8f3527; }
+    .btn--small { margin-top: 0; padding: 0.42rem 0.85rem; font-size: 0.8rem; }
+    .list { display: grid; gap: 0.7rem; margin-top: 1rem; }
+    .product-row { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; padding: 0.75rem; border: 1px solid var(--line-soft); border-radius: 12px; background: #fff; }
+    .product-row img { width: 60px; height: 75px; object-fit: cover; border-radius: 8px; background: var(--sand); flex: none; }
+    .product-row .info { flex: 1 1 200px; min-width: 0; }
+    .product-row .info small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 0.15rem; }
+    .product-row .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .editor { margin-top: 0.6rem; padding: 0.9rem; border: 1px dashed var(--line); border-radius: 12px; background: var(--cream); }
+    .images { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.5rem; }
+    .thumb { position: relative; width: 78px; }
+    .thumb img { width: 78px; height: 96px; object-fit: cover; border-radius: 8px; display: block; background: var(--sand); border: 1px solid var(--line-soft); }
+    .thumb button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--danger); color: #fff; font-size: 0.8rem; line-height: 1; }
+    .inline-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.8rem; }
+    .inline-actions input[type="file"], .inline-actions input[type="text"] { width: auto; flex: 1 1 190px; }
+    .hint { font-size: 0.8rem; color: var(--muted); margin-top: 0.4rem; }
+    .toast { position: fixed; right: 1rem; bottom: 1rem; z-index: 50; max-width: min(360px, calc(100vw - 2rem)); padding: 0.85rem 1.1rem; border-radius: 12px; background: var(--ok); color: #fff; font-size: 0.88rem; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25); opacity: 0; transform: translateY(8px); pointer-events: none; transition: opacity 0.25s, transform 0.25s; }
+    .toast.show { opacity: 1; transform: none; }
+    .toast.is-error { background: var(--danger); }
+    .divider { height: 1px; background: var(--line-soft); margin: 1.2rem 0; }
+    code { background: var(--sand); padding: 0.1rem 0.35rem; border-radius: 5px; font-size: 0.85em; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <div>
+        <h1>🧶 Admin · Alma's</h1>
+        <p>Gestiona productos, fotos y datos de contacto de la web.</p>
+      </div>
+      <div>
+        <span class="badge-api" id="api-status">Comprobando API…</span>
+        <a href="./" target="_blank" rel="noopener">Ver la web ↗</a>
+      </div>
+    </header>
+
+    <div class="banner hidden" id="api-banner"></div>
+
+    <!-- ACCESO -->
+    <section class="card" id="login-card">
+      <h2>🔐 Acceso</h2>
+      <p>Pega el <code>adminToken</code> de <code>backend/config.json</code> (o la variable <code>ALMAS_ADMIN_TOKEN</code>). Se guarda solo en este navegador.</p>
+      <div class="row">
+        <div>
+          <label for="token">Token de administrador</label>
+          <input type="password" id="token" placeholder="Pega tu token aquí" autocomplete="current-password">
+        </div>
+        <div>
+          <label for="api-base">URL de la API <span style="font-weight:400;color:var(--muted)">(opcional)</span></label>
+          <input type="url" id="api-base" placeholder="Vacío = mismo dominio">
+        </div>
+      </div>
+      <button class="btn btn--primary" id="btn-login" type="button">Entrar</button>
+      <p class="hint">Si abres este panel desde GitHub Pages, indica aquí la URL del backend (por ejemplo <code>https://tu-api.railway.app</code>).</p>
+    </section>
+
+    <div id="dashboard" class="hidden">
+      <!-- CONFIGURACIÓN -->
+      <section class="card">
+        <div class="topbar" style="margin-bottom:0.4rem">
+          <h2 style="margin:0">⚙️ Configuración de contacto</h2>
+          <button class="btn btn--ghost btn--small" id="btn-logout" type="button">Cerrar sesión</button>
+        </div>
+        <div class="row">
+          <div>
+            <label for="cfg-whatsapp">WhatsApp (solo dígitos, con código de país)</label>
+            <input type="text" id="cfg-whatsapp" inputmode="numeric" placeholder="5356386070">
+          </div>
+          <div>
+            <label for="cfg-phone">Teléfono visible</label>
+            <input type="text" id="cfg-phone" placeholder="+53 5638 6070">
+          </div>
+          <div>
+            <label for="cfg-instagram">Instagram (sin @)</label>
+            <input type="text" id="cfg-instagram" placeholder="ranalauraoliva">
+          </div>
+        </div>
+        <label for="cfg-message">Mensaje por defecto de WhatsApp</label>
+        <textarea id="cfg-message" rows="2"></textarea>
+        <button class="btn btn--primary" id="btn-save-config" type="button">Guardar configuración</button>
+      </section>
+
+      <!-- PRODUCTOS -->
+      <section class="card">
+        <h2>📦 Productos</h2>
+        <label for="cat-select">Categoría</label>
+        <select id="cat-select"></select>
+        <div class="list" id="product-list"></div>
+
+        <div class="divider"></div>
+
+        <h3>Añadir producto</h3>
+        <div class="row">
+          <div>
+            <label for="new-id">ID (minúsculas, sin espacios)</label>
+            <input type="text" id="new-id" placeholder="ej. top-verde">
+          </div>
+          <div>
+            <label for="new-name">Nombre</label>
+            <input type="text" id="new-name">
+          </div>
+          <div>
+            <label for="new-price">Precio</label>
+            <input type="number" id="new-price" step="0.01" min="0" placeholder="14">
+          </div>
+          <div>
+            <label for="new-currency">Moneda</label>
+            <input type="text" id="new-currency" value="USD" maxlength="3">
+          </div>
+          <div>
+            <label for="new-badge">Etiqueta (opcional)</label>
+            <input type="text" id="new-badge" placeholder="Nuevo, Más pedido…">
+          </div>
+          <div>
+            <label for="new-category">Tipo</label>
+            <input type="text" id="new-category" value="prendas" placeholder="prendas, accesorios, regalos">
+          </div>
+        </div>
+        <label for="new-desc">Descripción</label>
+        <textarea id="new-desc" rows="2"></textarea>
+        <label for="new-images">Fotos (puedes elegir varias)</label>
+        <input type="file" id="new-images" accept="image/*" multiple>
+        <button class="btn btn--primary" id="btn-add-product" type="button">Crear producto</button>
+      </section>
+
+      <!-- CATEGORÍAS -->
+      <section class="card">
+        <h2>🗂️ Añadir categoría</h2>
+        <div class="row">
+          <div>
+            <label for="new-cat-id">ID (minúsculas, sin espacios)</label>
+            <input type="text" id="new-cat-id" placeholder="ej. mantas">
+          </div>
+          <div>
+            <label for="new-cat-name">Nombre visible</label>
+            <input type="text" id="new-cat-name" placeholder="Mantas">
+          </div>
+          <div>
+            <label for="new-cat-disclaimer">Aviso (opcional)</label>
+            <input type="text" id="new-cat-disclaimer" placeholder="Las fotos son ejemplos de encargos…">
+          </div>
+        </div>
+        <button class="btn btn--primary" id="btn-add-category" type="button">Crear categoría</button>
+      </section>
+
+      <!-- SUBIDA SUELTA -->
+      <section class="card">
+        <h2>🖼️ Subir una imagen suelta</h2>
+        <p>Útil para obtener la ruta y añadirla luego a un producto.</p>
+        <div class="inline-actions">
+          <input type="file" id="upload-file" accept="image/*">
+          <button class="btn btn--primary btn--small" id="btn-upload-single" type="button">Subir</button>
+        </div>
+        <p class="hint" id="upload-result"></p>
+      </section>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="admin.js" defer></script>
+</body>
+</html>

@@ -1,5 +1,13 @@
-# Local files that should not be published.
-# Two real product photos are kept out of the repository on purpose;
-# they will be optimized and added later to upgrade the catalog visuals.
+# Fotos crudas de WhatsApp: la web usa las versiones optimizadas de assets/
 WhatsApp Image*.jpeg
 *:Zone.Identifier
+
+# Backend: configuración local con el token de administración
+backend/config.json
+backend/.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# Imágenes subidas desde el panel de administración
+assets/uploads/

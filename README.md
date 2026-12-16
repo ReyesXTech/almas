@@ -2,37 +2,64 @@
 
 **Live site:** <https://reyesxtech.github.io/almas/>
 
-Static, dependency-free storefront website for **Alma's**, a handmade knitwear studio in Havana, Cuba. The page content is in Spanish because it targets local customers; the codebase is plain HTML, CSS and vanilla JavaScript with no build step.
+Monorepo for **Alma's**, a handmade knitwear studio in Havana, Cuba: a dependency-free static storefront (HTML/CSS/vanilla JS) plus a small **FastAPI** backend with an admin panel to manage products, photos and contact details. The page content is in Spanish because it targets local customers.
 
 ## English overview
 
-- **Purpose:** showcase hand-knitted cardigans, scarves, blankets, amigurumi and bags made to order, and route orders to WhatsApp.
-- **Stack:** HTML5, modern CSS and vanilla JavaScript. No frameworks, no bundler, no runtime dependencies.
-- **Features:** responsive layout, collection filters, scroll-reveal animations, FAQ accordion, order form that pre-fills a WhatsApp message, self-hosted fonts, and technical SEO (canonical, hreflang, Open Graph, Twitter Card, JSON-LD for `Store`, `ItemList` and `FAQPage`, plus `robots.txt`, `sitemap.xml` and `site.webmanifest`).
-- **Hosting:** GitHub Pages, published from the `main` branch root.
-- **Project structure:** `index.html` (content, metadata, structured data), `styles.css` (design and responsive rules), `script.js` (contact config and interactions), `assets/` (illustrations, fonts, icons, social image).
-- **Before going live:** prices, testimonials and shipping terms are still example values. Replace them with the real business details before promoting the site.
+- **Purpose:** showcase hand-knitted tops, blouses, ponchos, earrings and amigurumi made to order, and route orders to WhatsApp.
+- **Stack:** HTML5, modern CSS and vanilla JavaScript for the storefront; FastAPI + Uvicorn + Pillow (JSON file storage, no database) for the API and admin panel.
+- **Features:** responsive layout, product categories with photo carousels, scroll-reveal animations, stitch-by-stitch knit animation for the brand poster, FAQ accordion, order form that pre-fills a WhatsApp message, self-hosted fonts, sunset page background, and technical SEO (canonical, hreflang, Open Graph, Twitter Card, JSON-LD for `Store`, `ItemList` and `FAQPage`, `robots.txt`, `sitemap.xml`, `site.webmanifest`).
+- **Backend / admin:** JSON CRUD for categories and products, image upload (auto-optimised to JPEG with Pillow), contact config editing, token-protected (`adminToken` in `backend/config.json` or `ALMAS_ADMIN_TOKEN` env var).
+- **Static fallback:** when no API is reachable (e.g. GitHub Pages), the frontend loads `catalog.json` and `config.public.json`, which the backend keeps in sync on every change.
+- **Hosting:** GitHub Pages serves the static storefront from the `main` branch root; the FastAPI app can serve the whole site (`uvicorn backend.main:app`) or run on any Python host with `ALMAS_CORS_ORIGINS` / `window.ALMAS_API_BASE` configured.
+- **Project structure:**
+  - `index.html`, `styles.css`, `script.js` — public storefront.
+  - `admin.html`, `admin.js` — admin panel.
+  - `catalog.json`, `config.public.json` — static snapshots used as fallback without a backend.
+  - `backend/` — `main.py` (FastAPI), `products.json`, `config.example.json`, `requirements.txt`. `backend/config.json` is local only (contains the admin token, gitignored).
+  - `assets/` — optimised product photos, brand poster, sunset background, fonts and icons. Uploads go to `assets/uploads/` (gitignored).
 - **Brand assets:** the knitted sunset poster is `assets/almas-slogan.jpg`. The hero keeps the sky static (`assets/almas-bg.jpg`, the same photo without the logo) and knits only the sun and the word "Alma's" on top of it, using a silhouette mask (`assets/logo-shape.png`). The animation replays every time the poster re-enters the viewport.
-- **Pending visuals:** the second real product photo is intentionally kept out of this repository (see `.gitignore`) and will be used later to upgrade the catalog images.
-- **Detailed guide:** the complete customization, SEO, marketing and maintenance documentation remains in Spanish below.
+- **Detailed guide:** the complete setup, admin, deployment and maintenance documentation is in Spanish below.
 
 ---
 
 # Guía en español — Alma's
 
-Sitio estático, sin frameworks ni build, pensado para vender piezas tejidas por encargo desde La Habana (Cuba). Incluye catálogo, proceso, testimonios, preguntas frecuentes, formulario que arma el mensaje de WhatsApp y SEO técnico listo para publicar.
+Monorepo con dos piezas:
+
+1. **Web pública estática** (`index.html`, `styles.css`, `script.js`): catálogo con carruseles de fotos, secciones de proceso, preguntas frecuentes, formulario que arma el mensaje de WhatsApp y SEO técnico.
+2. **Backend + panel** (`backend/main.py`, `admin.html`, `admin.js`): API FastAPI para gestionar productos, fotos y datos de contacto sin tocar código.
+
+El backend sirve también la web estática, así que en local todo funciona desde un solo servidor. Si no hay backend disponible (por ejemplo en GitHub Pages), la web usa las copias estáticas `catalog.json` y `config.public.json`.
 
 ---
 
 ## 1. Cómo verla
 
-Desde la carpeta `tejidos-web`:
+### Con backend y panel de administración (recomendado)
+
+Desde la raíz del repositorio (`tejidos-web`):
+
+```bash
+python3 -m venv backend/.venv
+source backend/.venv/bin/activate
+pip install -r backend/requirements.txt
+uvicorn backend.main:app --reload --port 8000
+```
+
+- Web pública: <http://localhost:8000/>
+- Panel de administración: <http://localhost:8000/admin.html>
+- Documentación interactiva de la API: <http://localhost:8000/docs>
+
+La primera vez se crea `backend/config.json` a partir de `backend/config.example.json`. **Cambia su `adminToken`** por uno largo y secreto (o define la variable de entorno `ALMAS_ADMIN_TOKEN`).
+
+### Solo estático (como en GitHub Pages)
 
 ```bash
 python3 -m http.server 8080
 ```
 
-Abre <http://localhost:8080>. También puedes abrir `index.html` directamente, aunque conviene usar el servidor local para probar rutas y enlaces.
+Abre <http://localhost:8080>. El catálogo se carga desde `catalog.json` y los contactos desde `config.public.json`. El panel `admin.html` avisará de que no hay API disponible.
 
 ## 2. Archivos
 
@@ -40,22 +67,69 @@ Abre <http://localhost:8080>. También puedes abrir `index.html` directamente, a
 | --- | --- |
 | `index.html` | Contenido, metadatos SEO y datos estructurados (JSON-LD). |
 | `styles.css` | Diseño completo, responsive y accesible. |
-| `script.js` | **Configuración de contacto**, menú, filtros, animaciones y formulario. |
-| `assets/*.svg` | Ilustraciones originales de marca (héroe y productos). |
-| `assets/*.png` | Versiones PNG para redes sociales, schema y sitemap. |
-| `assets/fonts/` | Tipografías locales (funciona sin Google Fonts). |
-| `assets/og-image.jpg` | Imagen para compartir en WhatsApp, Facebook, LinkedIn, etc. |
-| `assets/almas-slogan.jpg` | Cartel de marca (sol tejido + Alma's); es el resultado final del héroe. |
-| `assets/almas-bg.jpg` | El mismo atardecer sin el logo: es el fondo estático del héroe. |
+| `script.js` | Contacto, menú, animaciones, catálogo, carruseles y formulario. |
+| `admin.html`, `admin.js` | Panel de gestión (productos, fotos, configuración). |
+| `backend/main.py` | API FastAPI: catálogo, configuración, subida de imágenes y servidor estático. |
+| `backend/products.json` | Catálogo editable: categorías, productos, precios y rutas de fotos. |
+| `backend/config.json` | Configuración local con `adminToken` (**no se versiona**; se crea solo). |
+| `backend/config.example.json` | Plantilla versionada de la configuración. |
+| `backend/requirements.txt` | Dependencias del backend. |
+| `catalog.json` | Copia estática del catálogo (la actualiza el backend en cada cambio). |
+| `config.public.json` | Copia pública de los contactos, sin token (la actualiza el backend). |
+| `assets/fondo-atardecer.jpg` | Fondo fijo de la página (atardecer pre-desenfocado). |
+| `assets/top-*.jpg`, `assets/blusa-coral-*.jpg`, `assets/aretes-fantasmas-*.jpg`, `assets/amigurumi-gato-*.jpg` | Fotos reales de los productos (800 × 1000). |
+| `assets/uploads/` | Imágenes subidas desde el panel (no se versiona). |
+| `assets/almas-slogan.jpg` | Cartel de marca (sol tejido + Alma's); resultado final del héroe. |
+| `assets/almas-bg.jpg` | El mismo atardecer sin el logo: fondo estático del héroe. |
 | `assets/logo-shape.png` | Silueta del sol y de la palabra; decide qué puntadas se tejen. |
-| `robots.txt`, `sitemap.xml` | Indexación en buscadores. |
-| `site.webmanifest` | Icono y datos al instalar en el móvil. |
+| `assets/og-image.jpg`, `assets/favicon.svg`, `assets/apple-touch-icon.png` | Imagen para compartir e iconos. |
+| `assets/fonts/` | Tipografías locales (funciona sin Google Fonts). |
+| `robots.txt`, `sitemap.xml`, `site.webmanifest` | SEO e instalación en móvil. |
 
-## 3. Personalización obligatoria (10 minutos)
+## 3. Catálogo y panel de administración
 
-### 3.1 Contacto
+### 3.1 Acceder al panel
 
-Abre `script.js` y cambia el bloque `CONFIG`:
+1. Arranca el backend (ver sección 1).
+2. Abre <http://localhost:8000/admin.html>.
+3. Pega el `adminToken` de `backend/config.json` y pulsa **Entrar**.
+
+El token se guarda en `localStorage` de ese navegador. `admin.html` incluye `noindex`.
+
+### 3.2 Qué puedes hacer desde el panel
+
+- **Configuración:** WhatsApp (solo dígitos), teléfono visible, Instagram y mensaje por defecto. Al guardar se actualizan `config.public.json` y la web.
+- **Productos:** elegir categoría, editar nombre, precio, moneda, etiqueta, tipo, descripción y fotos; añadir fotos subiéndolas o pegando una ruta `assets/...`; eliminar productos.
+- **Añadir producto:** crear uno nuevo con varias fotos a la vez.
+- **Categorías:** crear una categoría nueva con nombre y aviso opcional.
+- **Subir imagen suelta:** obtener la ruta de una imagen para usarla luego.
+
+### 3.3 Datos y API
+
+- **Almacenamiento:** `backend/products.json` y `backend/config.json` (JSON con escritura atómica; sin base de datos).
+- **Sincronización estática:** cada cambio en productos o configuración reescribe `catalog.json` y `config.public.json` en la raíz. Si haces el cambio en local y haces `git push`, GitHub Pages queda actualizado.
+- **Subidas:** las imágenes se validan con Pillow, se redimensionan (máximo 1600 px por lado), se convierten a JPEG optimizado (calidad 85) y se guardan en `assets/uploads/`.
+- **Endpoints principales:**
+  - `GET /api/health`, `GET /api/config`, `GET /api/products`, `GET /api/products/{categoria}`
+  - `PUT /api/config` · protegido con `Authorization: Bearer <token>`
+  - `POST /api/products/{categoria}` · `PUT /api/products/{categoria}/{id}` · `DELETE /api/products/{categoria}/{id}`
+  - `POST /api/categories` · `POST /api/upload` · `GET /api/admin/verify`
+- **Rutas internas bloqueadas:** `/backend/*` y archivos ocultos (`.git`, `.gitignore`…) devuelven 404 aunque el backend sirva la raíz del repo, para no exponer `config.json` ni `products.json`.
+- **Variables de entorno:**
+  - `ALMAS_ADMIN_TOKEN`: token del panel (tiene prioridad sobre `config.json`). Recomendado en producción.
+  - `ALMAS_CORS_ORIGINS`: orígenes permitidos separados por coma. Por defecto `*`.
+
+### 3.4 Fotos actuales y pendientes
+
+- **Blusas → Top (14 USD):** `top-1.jpg` y `top-2.jpg` (selfies con top naranja). Faltan las fotos de espejo con top rosa y la del Malecón: súbelas desde el panel cuando las tengas.
+- **Blusas → Blusa de coral (20 USD):** `blusa-coral-1.jpg`, `blusa-coral-2.jpg`, `blusa-coral-3.jpg` (turquesa).
+- **Blusas → Ponchos (11 USD):** sin foto por ahora; se muestra una tarjeta “Foto próximamente”. En cuanto subas una foto desde el panel desaparece el marcador.
+- **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.jpg`. Falta la segunda foto.
+- **Amigurumis → Gato negro (8 USD):** `amigurumi-gato-1.jpg` … `amigurumi-gato-5.jpg`, con el aviso de que las fotos son ejemplos de encargos.
+
+### 3.5 Contacto
+
+El fallback sin JavaScript está en `index.html` (enlaces `data-wa-link` / `data-ig-link` y textos del pie). Si algún día sirves la web sin backend ni `config.public.json`, actualiza también esos valores y el `CONFIG` de `script.js`:
 
 ```js
 const CONFIG = {
@@ -66,124 +140,56 @@ const CONFIG = {
 };
 ```
 
-Todos los botones de WhatsApp e Instagram se actualizan solos, incluido el texto visible del pie de página.
-
-> Los enlaces del HTML llevan el número y el usuario de respaldo para funcionar sin JavaScript. Al cambiar `CONFIG`, el JS los sobrescribe; si quieres que el respaldo también quede actualizado (por ejemplo, para navegación sin JS), busca y reemplaza `5356386070` y `ranalauraoliva` en `index.html`.
-
-Después actualiza también estos datos “fijos” en `index.html`:
-
-- `telephone` dentro del JSON-LD (`Store`).
-- `sameAs` con la URL real de Instagram.
-- `addressLocality`, `addressRegion` y `addressCountry` si cambias de ciudad/país.
-- El texto del pie de página (“La Habana, Cuba”) y la franja superior.
-
-### 3.2 Dominio
-
-La web está publicada con GitHub Pages en `https://reyesxtech.github.io/almas/`, y todas las URL absolutas de `index.html`, `robots.txt` y `sitemap.xml` ya apuntan ahí.
-
-Si conectas un dominio propio (por ejemplo `tudominio.com`), sustituye `https://reyesxtech.github.io/almas/` por `https://tudominio.com/` en:
-
-- `index.html`: `canonical`, `og:url`, `og:image`, `twitter:image`, `hreflang` y todos los `@id`/URL del JSON-LD.
-- `robots.txt`: línea `Sitemap`.
-- `sitemap.xml`: `<loc>` y las URL de imágenes.
-
-Después añade el dominio personalizado en GitHub → Settings → Pages → Custom domain y activa “Enforce HTTPS”.
-
-### 3.3 Precios, productos y envíos
-
-- Los precios están en **USD** (referencia para Cuba) y se muestran como “desde” cuando el precio varía por talla o lana.
-- Cambia precios en las tarjetas de `index.html` y en el JSON-LD (`offers.price` y `priceCurrency`).
-- Si prefieres CUP, cambia `priceCurrency` a `CUP` y ajusta los importes.
-- Revisa las respuestas de la FAQ y la línea de pago (`Transfermóvil, efectivo o transferencia`) según tu operativa real.
-- La web no procesa pagos: el pedido se cierra por WhatsApp. Es lo más práctico para Cuba y reduce fricción.
-
-### 3.4 Fotos reales (muy recomendado)
-
-Ahora mismo las imágenes son ilustraciones vectoriales de marca. Para vender, **reemplázalas por fotos reales de tus piezas**: generan más confianza y mejoran el SEO de imágenes.
-
-1. Fotografía cada pieza con luz natural, fondo limpio (lino, madera, pared clara) y formato vertical 4:5.
-2. Exporta en WebP o JPG, 1200 × 1500 px, menos de 250 KB.
-3. Guarda como `assets/cardigan.webp`, `assets/bufanda.webp`, etc.
-4. En `index.html`, cambia el `src` de cada `<img>` y su `alt` descriptivo.
-5. Actualiza también las imágenes del JSON-LD (`.png`) y de `sitemap.xml`, o sube las fotos con los mismos nombres para no tocar código.
-
-Alt text recomendado (ejemplo): `Cardigan Nube tejido a mano en lana merino color crema con botones de madera, visto de frente`.
-
-### 3.5 Testimonios y prueba social
-
-Los tres testimonios actuales son de ejemplo. **Sustitúyelos por reseñas reales** (con permiso de la clienta) o elimina la sección si aún no tienes. No inventes valoraciones: además de ser deshonesto, Google puede penalizar el uso de `aggregateRating` falso.
-
-Cuando tengas reseñas reales, puedes añadir `Review`/`aggregateRating` al JSON-LD de cada producto.
-
-### 3.6 Garantía, plazos y devoluciones
-
-- La garantía de ajuste ya está en la sección de contacto. Ajústala a tu política real.
-- Añade una página de “Envíos y devoluciones” cuando definas condiciones (plazo, agencia, quién paga el envío, piezas personalizadas).
-- Si vas a usar analítica o anuncios, añade una página de privacidad.
-
 ## 4. Publicar
 
-El sitio es 100 % estático: no necesita servidor Node, base de datos ni build.
+### GitHub Pages (web pública, sin backend)
 
-### Opción rápida: Netlify Drop
+Ya está activo en este repositorio (rama `main`, raíz). Cada `git push` a `main` republica la web. El catálogo y los contactos se leen de `catalog.json` y `config.public.json`; el panel de administración no funciona ahí.
 
-1. Entra en <https://app.netlify.com/drop>.
-2. Arrastra la carpeta `tejidos-web`.
-3. Conecta tu dominio en “Domain settings” y activa HTTPS.
+> Si cambias productos o contactos con el backend en local, haz `git add catalog.json config.public.json` y `git push` para que GitHub Pages los recoja. No subas `backend/config.json` (está en `.gitignore`).
 
-### Otras opciones
+### Backend en un servidor (todo junto)
 
-- **Vercel:** `npx vercel` dentro de la carpeta y sigue las instrucciones.
-- **Cloudflare Pages:** “Direct upload” de la carpeta.
-- **GitHub Pages:** ya está activado en este repositorio (rama `main`, carpeta raíz). Cada `git push` a `main` republica el sitio automáticamente.
-- **Hosting tradicional (Cuba):** sube `index.html`, `styles.css`, `script.js`, `assets/`, `robots.txt`, `sitemap.xml` y `site.webmanifest` a `public_html`.
+Cualquier host con Python (Railway, Render, Fly.io, VPS…):
 
-Consejos para Cuba:
+```bash
+pip install -r backend/requirements.txt
+ALMAS_ADMIN_TOKEN="tu-token-largo" uvicorn backend.main:app --host 0.0.0.0 --port $PORT
+```
 
-- Evita depender de Google Fonts (ya están autoalojadas) y de librerías externas.
-- Prueba la web con datos móviles lentos; las ilustraciones SVG pesan poco y las fotos deben ir optimizadas.
-- WhatsApp es el canal principal: el formulario y los botones abren `wa.me` con el mensaje listo.
-- Si vendes a turistas, considera una versión en inglés (`/en/`) más adelante.
+El backend sirve la web y la API en el mismo dominio. Define un disco persistente para `backend/products.json`, `backend/config.json` y `assets/uploads/` si quieres conservar los cambios entre despliegues.
+
+### Backend separado (API en otro dominio)
+
+- En el servicio de Python, define `ALMAS_CORS_ORIGINS=https://reyesxtech.github.io,https://tudominio.com`.
+- En `index.html` y `admin.html`, antes de cargar `script.js` / `admin.js`, añade:
+
+  ```html
+  <script>window.ALMAS_API_BASE = "https://tu-api.ejemplo.com";</script>
+  ```
+
+  (En el panel también puedes escribir la URL de la API en el campo “URL de la API”.)
+- Las fotos subidas viven en el servidor del backend: `catalog.json` guardará rutas `assets/uploads/...` que la web estática no verá salvo que uses la URL completa de la API o subas las fotos al repositorio.
+
+### Dominio propio
+
+La web está publicada en `https://reyesxtech.github.io/almas/`. Si conectas un dominio propio, sustituye esa URL por la nueva en `index.html` (`canonical`, `og:url`, `og:image`, `twitter:image`, `hreflang`, JSON-LD), `robots.txt` y `sitemap.xml`. Después añade el dominio en GitHub → Settings → Pages → Custom domain y activa “Enforce HTTPS”.
 
 ## 5. SEO implementado
-
-### En la página
 
 - Título y meta description con intención comercial y ubicación.
 - `canonical`, `hreflang` y `lang="es-CU"`.
 - Open Graph y Twitter Card con imagen 1200 × 630.
 - Datos estructurados JSON-LD:
   - `Store` (negocio local: dirección, teléfono, horarios, monedas, pagos).
-  - `ItemList` con 5 `Product` y sus `Offer` (precio, moneda, disponibilidad).
+  - `ItemList` con los 5 productos reales y sus `Offer` (precio, moneda, disponibilidad).
   - `FAQPage` con las 6 preguntas visibles.
 - Un solo `h1`, jerarquía de `h2`/`h3`, enlaces internos descriptivos.
 - `alt` en todas las imágenes, `loading="lazy"` y dimensiones declaradas.
-- HTML semántico, navegación accesible, `skip-link`, foco visible y `prefers-reduced-motion`.
+- HTML semántico, navegación accesible, carruseles con botones y teclado, `skip-link`, foco visible y `prefers-reduced-motion`.
 - Fuentes autoalojadas y precargadas; CSS/JS locales y ligeros.
-- `robots.txt`, `sitemap.xml` con imágenes y `site.webmanifest`.
-
-### Después de publicar
-
-1. Verifica el dominio en **Google Search Console** y envía `sitemap.xml`.
-2. Haz lo mismo en **Bing Webmaster Tools**.
-3. Crea/optimiza tu **Perfil de Empresa en Google** si haces entregas o recibes clientes en un punto físico. Usa el mismo nombre, teléfono y dirección que la web (NAP consistente).
-4. Pide reseñas a clientas reales y responde todas.
-5. Comprueba las vistas previas sociales con Facebook Sharing Debugger y el validador de Twitter/X.
-6. Pasa la página por **Rich Results Test** (productos y FAQ) y por **PageSpeed Insights**.
-7. Añade el enlace a la web en la biografía de Instagram, WhatsApp Business y marketplaces.
-8. Consigue enlaces locales: directorios de artesanos, ferias, cafeterías, boutiques, prensa local y colaboraciones.
-9. Actualiza `lastmod` del sitemap cuando cambies contenido relevante.
-
-### Palabras clave objetivo
-
-| Intención | Ejemplos |
-| --- | --- |
-| Comercial local | `tejidos a mano Cuba`, `cardigan tejido a mano La Habana`, `crochet por encargo Cuba` |
-| Producto | `bufanda de lana tejida a mano`, `manta de bebé tejida`, `amigurumi personalizado Cuba` |
-| Regalo | `regalos hechos a mano La Habana`, `regalo personalizado tejido` |
-| Informacional | `cómo cuidar una prenda tejida`, `qué lana usar en Cuba`, `ideas de amigurumis` |
-
-Úsalas con naturalidad en títulos, textos, alt y contenido; evita repetirlas en exceso.
+- `robots.txt`, `sitemap.xml` con imágenes reales y `site.webmanifest`.
+- Al cambiar productos, recuerda actualizar el JSON-LD y `sitemap.xml` en `index.html` (el catálogo visible ya se actualiza solo desde la API o `catalog.json`).
 
 ## 6. Estrategia de marketing y conversión
 
@@ -191,23 +197,23 @@ Consejos para Cuba:
 
 - Propuesta de valor clara arriba del pliegue: “Piezas que se sienten como un abrazo”.
 - CTAs visibles: colección, WhatsApp y pedido directo desde cada producto.
-- Prueba social (testimonios + estrellas).
+- Sección de amigurumis con aviso honesto: “Las fotos son ejemplos de encargos”.
 - Escasez honesta: “Cupos limitados cada mes”.
 - Reduce la fricción: formulario que abre WhatsApp con el mensaje escrito.
 - Microcopy de confianza: respuesta en menos de 24 h, pago local, garantía de ajuste.
 - FAQ que resuelve objeciones (plazos, tallas, envíos, cuidado, pago).
 - Botón flotante de WhatsApp en móvil.
-- Filtros de colección para que la visita sea interactiva.
-- Enfoque regalo: empaque cuidado y piezas para bebés/amigurumis.
+- Carruseles con varias fotos por pieza y secciones por categoría.
+- Enfoque regalo: empaque cuidado, aretes y amigurumis.
 
 ### Acciones de marketing recomendadas
 
 1. **Contenido constante en Instagram/TikTok:** 3–5 publicaciones por semana. Mezcla proceso (así se teje), antes/después, clientas reales, errores y aprendizajes, y producto disponible.
-2. **Reels con historia:** “40 horas para esta manta”, “de ovillo a cardigan”, “elige el color conmigo”. El proceso artesanal es el mayor diferenciador.
+2. **Reels con historia:** “de ovillo a top”, “elige el color conmigo”. El proceso artesanal es el mayor diferenciador.
 3. **WhatsApp Business:** catálogo, respuestas rápidas, etiquetas de clientas, mensaje de ausencia y estados con novedades.
-4. **Prueba social:** pide foto y reseña al entregar; publica con permiso. Un testimonio real vende más que cualquier claim.
+4. **Prueba social:** pide foto y reseña al entregar; publica con permiso. Un testimonio real vende más que cualquier claim. (La web ya no tiene testimonios inventados: añádelos solo cuando sean reales.)
 5. **Ofertas por temporada:** Día de las Madres, San Valentín, Navidad, baby showers, graduaciones y “vuelta a clases”.
-6. **Packs:** cardigan + bufanda, manta + osito, set de bebé. Suben el ticket medio.
+6. **Packs:** top + aretes, gato + fantasmitas, set de regalo. Suben el ticket medio.
 7. **Programa de referidos:** 10 % para quien recomienda y 10 % para la nueva clienta.
 8. **Colaboraciones:** cafeterías, floristerías, boutiques de bebés, fotógrafas y ferias locales. Intercambio de contenido o comisión.
 9. **Google Business Profile:** publica fotos y novedades; aparece en búsquedas “tejidos cerca de mí”.
@@ -219,9 +225,9 @@ Consejos para Cuba:
 
 **Días 1–7**
 
-- Cambiar contacto, dominio, precios y fotos reales.
-- Publicar y verificar en Google Search Console.
-- Crear/optimizar Google Business Profile.
+- Subir las fotos que falten (top rosa, Malecón, ponchos, segunda de aretes) y revisar precios.
+- Cambiar el `adminToken` y publicar.
+- Verificar en Google Search Console y crear/optimizar Google Business Profile.
 - Actualizar bio de Instagram y WhatsApp Business.
 
 **Días 8–30**
@@ -249,9 +255,9 @@ Consejos para Cuba:
 
 1. “Cómo cuidar una prenda tejida a mano para que dure años”.
 2. “5 regalos hechos a mano para un bebé en Cuba”.
-3. “Detrás de una manta: 40 horas de trabajo y por qué vale lo que cuesta”.
-4. “Qué lana elegir según el clima: merino, algodón o bambú”.
-5. “Cómo combinar un cardigan oversize en 4 looks”.
+3. “Detrás de una pieza: horas de trabajo y por qué vale lo que cuesta”.
+4. “Qué hilo elegir según el clima: algodón, merino o bambú”.
+5. “Cómo combinar un crochet top en 4 looks”.
 6. “Amigurumis personalizados: ideas, tamaños y precios”.
 
 Cada artículo debe enlazar a la colección y a WhatsApp, y responder una duda real de clientas.
@@ -265,19 +271,18 @@ Cada artículo debe enlazar a la colección y a WhatsApp, y responder una duda r
 
 ## 8. Notas legales y de honestidad
 
-- Los testimonios, precios y plazos son de ejemplo hasta que los reemplaces por los reales.
 - No publiques reseñas inventadas ni cifras de ventas que no puedas demostrar.
 - Si añades analítica, cookies o publicidad, necesitas aviso de privacidad y consentimiento cuando corresponda.
 - Define por escrito condiciones de envío, devolución y piezas personalizadas.
-- Las ilustraciones son originales y libres de regalías dentro de este proyecto; puedes reemplazarlas por fotos propias.
+- Los precios, plazos y condiciones de pago deben reflejar tu operativa real.
 
 ## 9. Mantenimiento
 
-- Revisa enlaces de WhatsApp y email una vez al mes.
-- Actualiza la colección cuando vendas una pieza (o marca “agotado”).
-- Renueva testimonios y fotos cada temporada.
+- Revisa enlaces de WhatsApp e Instagram una vez al mes.
+- Actualiza el catálogo desde el panel y haz `git push` para reflejar los cambios en GitHub Pages.
+- Renueva fotos cada temporada (desde el panel, sin tocar código).
 - Mantén el sitemap y `lastmod` al día.
-- Haz copia de seguridad de la carpeta antes de cada cambio grande.
+- Haz copia de seguridad de `backend/products.json`, `backend/config.json` y `assets/uploads/` antes de cada cambio grande.
 
 ---
 

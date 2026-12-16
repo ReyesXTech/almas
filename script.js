@@ -14,8 +14,16 @@ const CONFIG = {
   defaultMessage: "Hola, vengo desde la web de Alma's. Me gustaría hacer un pedido.",
 };
 
+// Backend FastAPI. Vacío = mismo dominio (el backend sirve esta misma web).
+// Si alojas el frontend en GitHub Pages y la API en otro servidor, define
+// window.ALMAS_API_BASE = "https://tu-api..." antes de cargar script.js.
+const API_BASE = String(window.ALMAS_API_BASE || "").replace(/\/$/, "");
+
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
+
+const ESCAPES = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ESCAPES[char]);
 
 /* ---------- Enlaces de contacto ---------- */
 function waLink(text = CONFIG.defaultMessage) {
@@ -35,6 +43,34 @@ function setupContactLinks() {
   $$("[data-ig-text]").forEach((el) => {
     el.textContent = `@${CONFIG.instagram}`;
   });
+}
+
+function applyConfig(values) {
+  if (!values || typeof values !== "object") return;
+  ["whatsapp", "phoneDisplay", "instagram", "defaultMessage"].forEach((key) => {
+    if (typeof values[key] === "string" && values[key].trim()) {
+      CONFIG[key] = values[key].trim();
+    }
+  });
+  setupContactLinks();
+}
+
+// Configuración editable desde el panel: primero la API, luego la copia pública.
+async function loadConfig() {
+  const sources = [`${API_BASE}/api/config`, "config.public.json"];
+  for (const url of sources) {
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data && typeof data === "object" && data.whatsapp) {
+        applyConfig(data);
+        return;
+      }
+    } catch (error) {
+      // Sin backend disponible: se mantienen los valores por defecto.
+    }
+  }
 }
 
 /* ---------- Año del footer ---------- */
@@ -88,28 +124,41 @@ function setupNav() {
 }
 
 /* ---------- Aparición al hacer scroll ---------- */
-function setupReveal() {
-  const items = $$(".reveal");
-  if (!items.length) return;
+let revealObserver = null;
 
-  if (!("IntersectionObserver" in window)) {
+function observeReveals(scope = document) {
+  const items = $$(".reveal", scope).filter(
+    (item) => !item.classList.contains("is-visible") && !item.dataset.revealBound
+  );
+  if (!revealObserver) {
     items.forEach((item) => item.classList.add("is-visible"));
     return;
   }
+  items.forEach((item) => {
+    item.dataset.revealBound = "1";
+    revealObserver.observe(item);
+  });
+}
 
-  const observer = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((entry) => {
-        if (entry.isIntersecting) {
+function setupReveal() {
+  if ("IntersectionObserver" in window) {
+    revealObserver = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
           entry.target.classList.add("is-visible");
-          observer.unobserve(entry.target);
-        }
-      });
-    },
-    { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
-  );
+          revealObserver.unobserve(entry.target);
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -40px 0px" }
+    );
+  }
+  observeReveals();
+}
 
-  items.forEach((item) => observer.observe(item));
+// Las tarjetas del catálogo se crean después: hay que observarlas también.
+function refreshReveal(scope) {
+  observeReveals(scope);
 }
 
 /* ---------- Bienvenida: el sol y "Alma's" se tejen sobre el cielo ---------- */
@@ -442,47 +491,255 @@ function setupActiveNav() {
   sections.forEach((section) => observer.observe(section));
 }
 
-/* ---------- Filtros de la colección ---------- */
-function setupFilters() {
-  const filters = $$(".filter");
-  const cards = $$(".product-card");
-  const count = $("#collection-count");
-  if (!filters.length || !cards.length) return;
+/* ---------- Catálogo, carruseles y pedidos ---------- */
+const PHOTO_PLACEHOLDER = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000">
+    <rect width="800" height="1000" fill="#f4e4cf"/>
+    <g fill="none" stroke="#bf4630" stroke-width="10" stroke-linecap="round">
+      <circle cx="400" cy="430" r="62" stroke-width="14"/>
+      <circle cx="400" cy="430" r="26" stroke-width="8"/>
+      <path d="M400 304v-48M400 604v-48M274 430h-48M574 430h-48M311 341l-34-34M523 553l-34-34M489 341l34-34M277 553l34-34"/>
+    </g>
+    <text x="400" y="690" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="44" fill="#2a1d1a">Foto próximamente</text>
+    <text x="400" y="748" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="24" letter-spacing="4" fill="#6f574c">ALMA'S</text>
+  </svg>`
+)}`;
 
-  const apply = (value) => {
-    let visible = 0;
+function formatPrice(product) {
+  const value = Number(product.price);
+  if (!Number.isFinite(value)) return "A consultar";
+  const amount = Number.isInteger(value) ? String(value) : value.toFixed(2);
+  return `$${amount} ${product.currency || "USD"}`;
+}
 
-    cards.forEach((card) => {
-      const isCustom = card.classList.contains("product-card--custom");
-      const matches = value === "all" || card.dataset.category === value;
-      const show = isCustom ? true : matches;
-      card.hidden = !show;
-      if (show && !isCustom) visible += 1;
+function buildCarousel(product) {
+  const name = product.name || "Pieza";
+  const images = (Array.isArray(product.images) ? product.images : []).filter(
+    (src) => typeof src === "string" && src.trim()
+  );
+  const slides = images.length ? images : [""];
+  const multiple = slides.length > 1;
+
+  const slideMarkup = slides
+    .map((src, index) => {
+      const alt = slides.length > 1 ? `${name} — foto ${index + 1} de ${slides.length}` : name;
+      const source = src || PHOTO_PLACEHOLDER;
+      return `
+          <div class="product-carousel__slide">
+            <img src="${esc(source)}" alt="${esc(alt)}" loading="lazy" decoding="async" width="800" height="1000"${src ? ' data-fallback="1"' : ""}>
+          </div>`;
+    })
+    .join("");
+
+  const dots = multiple
+    ? `
+          <div class="product-carousel__dots">
+            ${slides
+              .map(
+                (_, index) =>
+                  `<button class="product-carousel__dot${index === 0 ? " is-active" : ""}" type="button" aria-label="Ver foto ${index + 1} de ${slides.length}"${index === 0 ? ' aria-current="true"' : ""}></button>`
+              )
+              .join("")}
+          </div>`
+    : "";
+
+  const controls = multiple
+    ? `
+          <button class="product-carousel__btn product-carousel__btn--prev" type="button" aria-label="Foto anterior de ${esc(name)}">‹</button>
+          <button class="product-carousel__btn product-carousel__btn--next" type="button" aria-label="Foto siguiente de ${esc(name)}">›</button>${dots}`
+    : "";
+
+  return `
+        <div class="product-carousel" data-total="${slides.length}" data-index="0" role="group" aria-label="Fotos de ${esc(name)}">
+          <div class="product-carousel__track">${slideMarkup}
+          </div>${controls}
+        </div>`;
+}
+
+function buildProductCard(product) {
+  const name = product.name || "Pieza";
+  const price = formatPrice(product);
+  const badge = product.badge ? `<span class="product-tag">${esc(product.badge)}</span>` : "";
+  const description = product.description ? `<p>${esc(product.description)}</p>` : "";
+  return `
+      <article class="product-card reveal" data-category="${esc(product.category || "")}" data-product-id="${esc(product.id || "")}">
+        <div class="product-media">
+          ${buildCarousel(product)}
+          ${badge}
+        </div>
+        <div class="product-body">
+          <div class="product-head">
+            <h3>${esc(name)}</h3>
+            <span class="price">${esc(price)}</span>
+          </div>
+          ${description}
+          <button class="product-order" type="button" data-product="${esc(name)}" data-price="${esc(price)}">Pedir esta pieza <span aria-hidden="true">↗</span></button>
+        </div>
+      </article>`;
+}
+
+function fillProductSelect(products) {
+  const select = $("#product");
+  if (!select || !products.length) return;
+  const current = select.value;
+  const names = products.map((product) => product.name).filter(Boolean);
+  if (!names.length) return;
+  select.innerHTML =
+    names.map((name) => `<option>${esc(name)}</option>`).join("") + "<option>Algo personalizado</option>";
+  if (current && Array.from(select.options).some((option) => option.value === current)) {
+    select.value = current;
+  }
+}
+
+function renderCatalog(data) {
+  const container = $("#collection-categories");
+  if (!container) return;
+  const categories = Array.isArray(data && data.categories) ? data.categories : [];
+  const allProducts = [];
+
+  const html = categories
+    .map((category) => {
+      const products = Array.isArray(category.products) ? category.products : [];
+      products.forEach((product) => allProducts.push(product));
+      const cards = products.map((product) => buildProductCard(product)).join("");
+      const disclaimer = category.disclaimer
+        ? `<p class="category-disclaimer">${esc(category.disclaimer)}</p>`
+        : "";
+      return `
+      <div class="category-block reveal" data-category="${esc(category.id || "")}">
+        <div class="category-head">
+          <h3 class="category-title">${esc(category.name || category.id || "Colección")}</h3>
+        </div>
+        ${disclaimer}
+        <div class="product-grid">${
+          cards || `<p class="category-empty">Pronto añadiremos piezas a esta sección.</p>`
+        }</div>
+      </div>`;
+    })
+    .join("");
+
+  container.innerHTML = html;
+  container.querySelectorAll(".product-card").forEach(bindCarousel);
+  fillProductSelect(allProducts);
+  refreshReveal(container);
+}
+
+function bindCarousel(card) {
+  const carousel = card.querySelector(".product-carousel");
+  if (!carousel) return;
+  const total = parseInt(carousel.dataset.total, 10) || 1;
+  if (total <= 1) return;
+
+  const track = carousel.querySelector(".product-carousel__track");
+  const prev = carousel.querySelector(".product-carousel__btn--prev");
+  const next = carousel.querySelector(".product-carousel__btn--next");
+  const dots = Array.from(carousel.querySelectorAll(".product-carousel__dot"));
+  let index = 0;
+
+  const go = (target) => {
+    index = (target + total) % total;
+    track.style.transform = `translateX(-${index * 100}%)`;
+    dots.forEach((dot, i) => {
+      dot.classList.toggle("is-active", i === index);
+      if (i === index) dot.setAttribute("aria-current", "true");
+      else dot.removeAttribute("aria-current");
     });
-
-    if (count) {
-      count.textContent = `${visible} ${visible === 1 ? "pieza disponible" : "piezas disponibles"}`;
-    }
+    carousel.dataset.index = String(index);
   };
 
-  filters.forEach((filter) => {
-    filter.addEventListener("click", () => {
-      filters.forEach((button) => button.setAttribute("aria-pressed", "false"));
-      filter.setAttribute("aria-pressed", "true");
-      apply(filter.dataset.filter);
-    });
+  if (prev) prev.addEventListener("click", () => go(index - 1));
+  if (next) next.addEventListener("click", () => go(index + 1));
+  dots.forEach((dot, i) => dot.addEventListener("click", () => go(i)));
+
+  let startX = 0;
+  let startY = 0;
+  carousel.addEventListener(
+    "touchstart",
+    (event) => {
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  carousel.addEventListener(
+    "touchend",
+    (event) => {
+      const dx = event.changedTouches[0].clientX - startX;
+      const dy = event.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(index + (dx < 0 ? 1 : -1));
+    },
+    { passive: true }
+  );
+
+  carousel.addEventListener("keydown", (event) => {
+    if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      go(index - 1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      go(index + 1);
+    }
   });
+
+  go(0);
+}
+
+// Si una foto no existe (por ejemplo un producto aún sin subir), muestra
+// una tarjeta de "Foto próximamente" en lugar de una imagen rota.
+function setupCatalog() {
+  const container = $("#collection-categories");
+  if (!container) return;
+  container.addEventListener(
+    "error",
+    (event) => {
+      const img = event.target;
+      if (!(img instanceof HTMLImageElement) || !img.dataset.fallback) return;
+      delete img.dataset.fallback;
+      img.src = PHOTO_PLACEHOLDER;
+      img.classList.add("is-placeholder");
+      if (!/próximamente/i.test(img.alt)) img.alt = `${img.alt} (foto próximamente)`;
+    },
+    true
+  );
+}
+
+async function fetchCatalog() {
+  const sources = [`${API_BASE}/api/products`, "catalog.json"];
+  for (const url of sources) {
+    try {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) continue;
+      const data = await response.json();
+      if (data && Array.isArray(data.categories)) return data;
+    } catch (error) {
+      // Probar la siguiente fuente.
+    }
+  }
+  return null;
+}
+
+async function loadProducts() {
+  const container = $("#collection-categories");
+  if (!container) return;
+  const data = await fetchCatalog();
+  if (!data) {
+    container.innerHTML = `<p class="catalog-error">No pudimos cargar el catálogo. <a data-wa-link href="https://wa.me/5356386070" target="_blank" rel="noopener">Escríbenos por WhatsApp</a> y te compartimos fotos y precios actualizados.</p>`;
+    setupContactLinks();
+    refreshReveal(container);
+    return;
+  }
+  renderCatalog(data);
 }
 
 /* ---------- Pedido directo desde una tarjeta ---------- */
 function setupProductButtons() {
-  $$(".product-order").forEach((button) => {
-    button.addEventListener("click", () => {
-      const product = button.dataset.product || "una pieza";
-      const price = button.dataset.price ? ` (${button.dataset.price})` : "";
-      const message = `Hola, me interesa ${product}${price} que vi en la web. ¿Sigue disponible?`;
-      window.open(waLink(message), "_blank", "noopener");
-    });
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest ? event.target.closest(".product-order") : null;
+    if (!button) return;
+    const product = button.dataset.product || "una pieza";
+    const price = button.dataset.price ? ` (${button.dataset.price})` : "";
+    const message = `Hola, me interesa ${product}${price} que vi en la web. ¿Sigue disponible?`;
+    window.open(waLink(message), "_blank", "noopener");
   });
 }
 
@@ -577,11 +834,13 @@ function init() {
     if (frame) frame.classList.add("is-revealed");
   }
   setupActiveNav();
-  setupFilters();
+  setupCatalog();
   setupProductButtons();
   setupForm();
   setupFloat();
   setupFaq();
+  loadConfig();
+  loadProducts();
 }
 
 if (document.readyState === "loading") {
