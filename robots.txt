@@ -1,0 +1,6 @@
+# Robots para buscadores
+User-agent: *
+Allow: /
+
+# Sitemap
+Sitemap: https://reyesxtech.github.io/lana-y-luz/sitemap.xml

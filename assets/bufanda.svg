@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" role="img" aria-labelledby="t">
+  <title id="t">Bufanda Bosque tejida a mano en verde salvia con flecos</title>
+  <defs>
+    <pattern id="linen" width="10" height="10" patternUnits="userSpaceOnUse">
+      <path d="M0 5h10M5 0v10" stroke="#c9cec0" stroke-width="0.7" opacity="0.45"/>
+    </pattern>
+    <pattern id="rib" width="13" height="10" patternUnits="userSpaceOnUse">
+      <path d="M4 0v10" stroke="#5e6b53" stroke-width="2" opacity="0.55"/>
+    </pattern>
+    <pattern id="ribCream" width="13" height="10" patternUnits="userSpaceOnUse">
+      <path d="M4 0v10" stroke="#d9c6aa" stroke-width="2" opacity="0.6"/>
+    </pattern>
+    <linearGradient id="sage" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#849076"/>
+      <stop offset="0.5" stop-color="#77836a"/>
+      <stop offset="1" stop-color="#68745c"/>
+    </linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="12"/>
+    </filter>
+    <filter id="softSm" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="5"/>
+    </filter>
+  </defs>
+
+  <rect width="800" height="1000" fill="#e7e9df"/>
+  <rect width="800" height="1000" fill="url(#linen)"/>
+  <path d="M80 1000V420a320 320 0 0 1 640 0v580Z" fill="#f8f8f3"/>
+  <path d="M80 1000V420a320 320 0 0 1 640 0v580" fill="none" stroke="#d9ddcf" stroke-width="2"/>
+
+  <ellipse cx="400" cy="880" rx="230" ry="40" fill="#b9c0ad" opacity="0.35" filter="url(#soft)"/>
+
+  <!-- Percha de madera -->
+  <g>
+    <rect x="386" y="188" width="28" height="54" rx="10" fill="#a9764c"/>
+    <rect x="386" y="188" width="12" height="54" rx="6" fill="#c49a6c" opacity="0.7"/>
+    <circle cx="400" cy="242" r="12" fill="#8a5a35"/>
+  </g>
+
+  <!-- Panel izquierdo -->
+  <g transform="rotate(-7 310 540)">
+    <rect x="238" y="250" width="144" height="560" rx="16" fill="url(#sage)"/>
+    <rect x="238" y="250" width="144" height="560" rx="16" fill="url(#rib)"/>
+    <rect x="238" y="722" width="144" height="52" fill="#f2e8d6"/>
+    <rect x="238" y="722" width="144" height="52" fill="url(#ribCream)"/>
+    <rect x="238" y="806" width="144" height="14" fill="#5e6b53"/>
+    <g stroke="#5e6b53" stroke-width="4" stroke-linecap="round">
+      <path d="M250 820v42M266 820v50M282 820v44M298 820v54M314 820v46M330 820v52M346 820v42M362 820v50M378 820v46"/>
+    </g>
+    <path d="M238 250h144" stroke="#5e6b53" stroke-width="3" opacity="0.5"/>
+  </g>
+
+  <!-- Panel derecho -->
+  <g transform="rotate(8 490 560)">
+    <rect x="418" y="262" width="144" height="576" rx="16" fill="url(#sage)"/>
+    <rect x="418" y="262" width="144" height="576" rx="16" fill="url(#rib)"/>
+    <rect x="418" y="748" width="144" height="52" fill="#f2e8d6"/>
+    <rect x="418" y="748" width="144" height="52" fill="url(#ribCream)"/>
+    <rect x="418" y="838" width="144" height="14" fill="#5e6b53"/>
+    <g stroke="#5e6b53" stroke-width="4" stroke-linecap="round">
+      <path d="M430 852v44M446 852v52M462 852v46M478 852v56M494 852v48M510 852v54M526 852v44M542 852v52M558 852v46"/>
+    </g>
+    <path d="M418 262h144" stroke="#5e6b53" stroke-width="3" opacity="0.5"/>
+  </g>
+
+  <!-- Vuelta sobre la percha -->
+  <path d="M258 268c22-46 60-64 96-52 26 9 38 34 50 52 14-20 34-40 62-46 42-9 78 20 90 58l-22 18c-12-28-34-42-58-36-22 5-38 26-50 48l-8 12-16-6c-8-24-24-48-44-54-24-7-46 8-62 34Z"
+        fill="#77836a" stroke="#5e6b53" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M258 268c22-46 60-64 96-52" fill="none" stroke="#8f9a81" stroke-width="6" stroke-linecap="round" opacity="0.8"/>
+
+  <!-- Etiqueta -->
+  <g transform="rotate(-8 560 690)">
+    <rect x="528" y="662" width="76" height="52" rx="7" fill="#f7eddd" stroke="#d8c3a3"/>
+    <path d="M540 678h52M540 690h38M540 702h46" stroke="#b9a184" stroke-width="3" stroke-linecap="round"/>
+  </g>
+
+  <!-- Ramita decorativa -->
+  <g stroke="#9aa08a" stroke-width="3" fill="none" stroke-linecap="round">
+    <path d="M148 838c-14-64-6-118 20-162"/>
+    <path d="M160 742c-24-10-36-28-40-50M168 706c20-8 32-24 38-44"/>
+    <g fill="#c9cdbb" stroke="none">
+      <ellipse cx="118" cy="688" rx="6" ry="12" transform="rotate(-30 118 688)"/>
+      <ellipse cx="208" cy="658" rx="6" ry="12" transform="rotate(28 208 658)"/>
+    </g>
+  </g>
+</svg>

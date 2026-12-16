@@ -1,0 +1,25 @@
+{
+  "name": "Lana & Luz — Tejidos hechos a mano",
+  "short_name": "Lana & Luz",
+  "description": "Cardigans, bufandas, mantas y amigurumis tejidos a mano por encargo en La Habana, Cuba.",
+  "lang": "es-CU",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf6ef",
+  "theme_color": "#faf6ef",
+  "icons": [
+    {
+      "src": "assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
