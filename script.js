@@ -112,55 +112,86 @@ function setupReveal() {
   items.forEach((item) => observer.observe(item));
 }
 
-/* ---------- Animación de bienvenida: el cartel se teje ---------- */
+/* ---------- Bienvenida: el sol y "Alma's" se tejen sobre el cielo ---------- */
 function setupKnitReveal() {
   const frame = $("[data-knit-reveal]");
   if (!frame) return;
 
-  const image = $("img", frame);
+  const image = $(".knit-image", frame);
   if (!image) return;
 
-  const reveal = () => {
-    frame.classList.add("is-revealed");
-    const canvas = $(".knit-canvas", frame);
-    if (canvas) setTimeout(() => canvas.remove(), 1000);
-  };
+  const finished = () => frame.classList.add("is-revealed");
 
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    reveal();
+    finished();
     return;
   }
 
   const canvas = document.createElement("canvas");
   canvas.className = "knit-canvas";
   canvas.setAttribute("aria-hidden", "true");
-  frame.appendChild(canvas);
 
   const ctx = canvas.getContext("2d");
-  if (!ctx) {
-    reveal();
-    return;
-  }
-
-  // Máscara auxiliar: une todos los puntos tejidos antes de recortar la foto.
   const mask = document.createElement("canvas");
   const maskCtx = mask.getContext("2d");
-  if (!maskCtx) {
-    reveal();
+  if (!ctx || !maskCtx) {
+    finished();
     return;
   }
+  frame.appendChild(canvas);
 
+  // Banda del cartel donde vive el sol y la palabra "Alma's".
+  const BAND_TOP = 0.05;
+  const BAND_BOTTOM = 0.585;
+  const DURATION = 2600;
+  const ROW_SPAN = 0.82; // porción del tiempo dedicada a recorrer las hileras
+
+  let shape = null; // silueta del logo leída de logo-shape.png
   let width = 0;
   let height = 0;
   let cellW = 0;
   let cellH = 0;
+  let top = 0;
+  let crop = { sx: 0, sy: 0, sw: 1, sh: 1 };
   let stitches = [];
+  let rowExtent = [];
   let progress = 0;
-  let finished = false;
+  let running = false;
+  let ready = false;
+  let pendingStart = false;
 
   const easeOutBack = (t) => {
     const c = 1.70158;
     return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2);
+  };
+
+  const loadShape = () =>
+    new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const off = document.createElement("canvas");
+          off.width = img.naturalWidth;
+          off.height = img.naturalHeight;
+          const offCtx = off.getContext("2d");
+          offCtx.drawImage(img, 0, 0);
+          const data = offCtx.getImageData(0, 0, off.width, off.height).data;
+          shape = { data, w: off.width, h: off.height };
+        } catch (error) {
+          shape = null;
+        }
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = "assets/logo-shape.png";
+    });
+
+  const shapeAt = (u, v) => {
+    if (!shape) return true;
+    const px = Math.round(u * shape.w);
+    const py = Math.round(v * shape.h);
+    if (px < 0 || py < 0 || px >= shape.w || py >= shape.h) return false;
+    return shape.data[(py * shape.w + px) * 4 + 3] > 40;
   };
 
   const layout = () => {
@@ -180,64 +211,94 @@ function setupKnitReveal() {
     mask.height = canvas.height;
     maskCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const cols = Math.max(8, Math.round(width / 26));
+    // Recorte equivalente a object-fit: cover.
+    const iw = image.naturalWidth || 895;
+    const ih = image.naturalHeight || 1080;
+    const ratio = iw / ih;
+    const boxRatio = width / height;
+    crop = { sx: 0, sy: 0, sw: iw, sh: ih };
+    if (ratio > boxRatio) {
+      crop.sw = ih * boxRatio;
+      crop.sx = (iw - crop.sw) / 2;
+    } else {
+      crop.sh = iw / boxRatio;
+      crop.sy = (ih - crop.sh) / 2;
+    }
+
+    const toPoster = (x, y) => [
+      (crop.sx + (x / width) * crop.sw) / iw,
+      (crop.sy + (y / height) * crop.sh) / ih,
+    ];
+    const touchesLogo = (x, y) => {
+      const offsets = [
+        [0, 0],
+        [-0.36, -0.32],
+        [0.36, -0.32],
+        [-0.36, 0.32],
+        [0.36, 0.32],
+      ];
+      return offsets.some(([ox, oy]) => {
+        const [u, v] = toPoster(x + ox * cellW, y + oy * cellH);
+        return shapeAt(u, v);
+      });
+    };
+
+    const cols = Math.max(10, Math.round(width / 17));
     cellW = width / cols;
-    cellH = cellW * 1.05;
-    const rows = Math.ceil(height / cellH);
+    top = BAND_TOP * height;
+    const bottom = BAND_BOTTOM * height;
+    const rows = Math.max(6, Math.round((bottom - top) / (cellW * 1.05)));
+    cellH = (bottom - top) / rows;
 
     stitches = [];
+    rowExtent = [];
     for (let row = 0; row < rows; row += 1) {
       for (let col = 0; col < cols; col += 1) {
+        const x = (col + 0.5) * cellW;
+        const y = top + (row + 0.5) * cellH;
+        if (!touchesLogo(x, y)) continue;
+
         // Las hileras avanzan en zigzag, como en dos agujas.
         const along = (row % 2 === 0 ? col : cols - 1 - col) / cols;
-        const delay = (row / rows) * 0.7 + along * 0.16 + Math.random() * 0.04;
+        const delay = (row / rows) * ROW_SPAN + along * 0.14 + Math.random() * 0.03;
         stitches.push({ col, row, delay });
+
+        const extent = rowExtent[row] || (rowExtent[row] = { min: Infinity, max: -Infinity });
+        extent.min = Math.min(extent.min, x - cellW / 2);
+        extent.max = Math.max(extent.max, x + cellW / 2);
       }
     }
     return true;
   };
 
   const paint = (p) => {
-    // Recorte equivalente a object-fit: cover.
-    const ratio = (image.naturalWidth || 895) / (image.naturalHeight || 1080);
-    const boxRatio = width / height;
-    let sx = 0;
-    let sy = 0;
-    let sw = image.naturalWidth;
-    let sh = image.naturalHeight;
-    if (ratio > boxRatio) {
-      sw = image.naturalHeight * boxRatio;
-      sx = (image.naturalWidth - sw) / 2;
-    } else {
-      sh = image.naturalWidth / boxRatio;
-      sy = (image.naturalHeight - sh) / 2;
-    }
+    if (!width || !height) return;
 
     ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(image, sx, sy, sw, sh, 0, 0, width, height);
+    ctx.drawImage(image, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
 
     if (p >= 1) return;
 
     maskCtx.clearRect(0, 0, width, height);
     maskCtx.lineCap = "round";
     maskCtx.lineJoin = "round";
-    maskCtx.lineWidth = cellW * 0.8;
+    maskCtx.lineWidth = cellW * 0.82;
     maskCtx.strokeStyle = "#fff";
 
     stitches.forEach((stitch) => {
-      const local = (p - stitch.delay) / 0.06;
+      const local = (p - stitch.delay) / 0.055;
       if (local <= 0) return;
       const scale = local >= 1 ? 1 : Math.max(0.08, easeOutBack(local));
-      const x = stitch.col * cellW + cellW / 2;
-      const y = stitch.row * cellH + cellH / 2;
+      const x = (stitch.col + 0.5) * cellW;
+      const y = top + (stitch.row + 0.5) * cellH;
 
       maskCtx.save();
       maskCtx.translate(x, y);
       maskCtx.scale(scale, scale);
       maskCtx.beginPath();
-      maskCtx.moveTo(-cellW * 0.3, -cellH * 0.3);
-      maskCtx.lineTo(0, cellH * 0.3);
-      maskCtx.lineTo(cellW * 0.3, -cellH * 0.3);
+      maskCtx.moveTo(-cellW * 0.32, -cellH * 0.3);
+      maskCtx.lineTo(0, cellH * 0.32);
+      maskCtx.lineTo(cellW * 0.32, -cellH * 0.3);
       maskCtx.stroke();
       maskCtx.restore();
     });
@@ -247,63 +308,115 @@ function setupKnitReveal() {
     ctx.globalCompositeOperation = "source-over";
 
     // Hebra dorada que marca la hilera en curso.
-    const front = Math.min(height, (p / 0.72) * height);
-    if (front < height - 1) {
+    const rows = rowExtent.length;
+    const current = Math.min(rows - 1, Math.floor((p / ROW_SPAN) * rows));
+    const extent = rowExtent[current];
+    if (extent && p < 0.92) {
+      const y = top + (current + 0.5) * cellH;
+      const from = Math.max(0, extent.min - cellW);
+      const to = Math.min(width, extent.max + cellW);
       ctx.save();
       ctx.globalCompositeOperation = "lighter";
-      ctx.strokeStyle = "rgba(244, 196, 122, 0.45)";
-      ctx.shadowColor = "rgba(244, 190, 110, 0.7)";
+      ctx.strokeStyle = "rgba(248, 205, 138, 0.5)";
+      ctx.shadowColor = "rgba(244, 190, 110, 0.75)";
       ctx.shadowBlur = 12;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
-      for (let x = 0; x <= width; x += 8) {
-        const wave = Math.sin(x * 0.045 + p * 10) * 2.4;
-        if (x === 0) ctx.moveTo(x, front + wave);
-        else ctx.lineTo(x, front + wave);
+      for (let x = from; x <= to; x += 8) {
+        const wave = Math.sin(x * 0.05 + p * 12) * 2.4;
+        if (x === from) ctx.moveTo(x, y + wave);
+        else ctx.lineTo(x, y + wave);
       }
       ctx.stroke();
       ctx.restore();
     }
   };
 
-  const start = () => {
-    if (finished) return;
+  const animate = () => {
+    if (!ready) {
+      pendingStart = true;
+      return;
+    }
     if (!layout()) {
-      reveal();
+      finished();
       return;
     }
 
-    const duration = 2800;
-    const begin = performance.now();
+    running = true;
+    progress = 0;
+    // Reinicio sin transición: el logo desaparece y vuelve a tejerse.
+    frame.classList.add("is-resetting");
+    frame.classList.remove("is-revealed");
+    paint(0);
+    requestAnimationFrame(() => requestAnimationFrame(() => frame.classList.remove("is-resetting")));
 
+    const begin = performance.now();
     const tick = (now) => {
-      const t = Math.min(1, (now - begin) / duration);
+      if (!running) return;
+      const t = Math.min(1, (now - begin) / DURATION);
       progress = t;
       paint(t);
-      if (t < 1) {
-        requestAnimationFrame(tick);
-      } else {
-        finished = true;
-        reveal();
+      if (t < 1) requestAnimationFrame(tick);
+      else {
+        running = false;
+        finished();
       }
     };
     requestAnimationFrame(tick);
   };
 
-  if (typeof image.decode === "function") {
-    image.decode().then(start, () => reveal());
-  } else if (image.complete && image.naturalWidth) {
-    start();
-  } else {
-    image.addEventListener("load", start, { once: true });
-    image.addEventListener("error", () => reveal(), { once: true });
+  window.addEventListener("resize", () => {
+    if (!ready || running || !layout()) return;
+    paint(frame.classList.contains("is-revealed") ? 1 : progress);
+  });
+
+  Promise.all([
+    typeof image.decode === "function" ? image.decode().catch(() => {}) : Promise.resolve(),
+    loadShape(),
+  ]).then(() => {
+    ready = true;
+    if (pendingStart) {
+      pendingStart = false;
+      animate();
+    }
+  });
+
+  if (!("IntersectionObserver" in window)) {
+    animate();
+    return;
   }
 
-  window.addEventListener("resize", () => {
-    if (finished) return;
-    layout();
-    paint(progress);
-  });
+  // Se re-teje cada vez que el cartel vuelve a entrar en pantalla.
+  let outTimer = 0;
+  let armed = true;
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          if (outTimer) {
+            clearTimeout(outTimer);
+            outTimer = 0;
+          }
+          if (armed) {
+            armed = false;
+            animate();
+          }
+          return;
+        }
+        if (outTimer) return;
+        outTimer = setTimeout(() => {
+          outTimer = 0;
+          armed = true;
+          running = false;
+          progress = 0;
+          if (ready && width) paint(0);
+          finished();
+        }, 400);
+      });
+    },
+    { threshold: 0, rootMargin: "-15% 0px -15% 0px" }
+  );
+  observer.observe(frame);
 }
 
 /* ---------- Navegación activa ---------- */

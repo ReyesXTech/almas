@@ -12,7 +12,7 @@ Static, dependency-free storefront website for **Alma's**, a handmade knitwear s
 - **Hosting:** GitHub Pages, published from the `main` branch root.
 - **Project structure:** `index.html` (content, metadata, structured data), `styles.css` (design and responsive rules), `script.js` (contact config and interactions), `assets/` (illustrations, fonts, icons, social image).
 - **Before going live:** prices, testimonials and shipping terms are still example values. Replace them with the real business details before promoting the site.
-- **Brand assets:** the knitted sunset poster is `assets/almas-slogan.jpg` and the hero animates it as if it were being knitted stitch by stitch.
+- **Brand assets:** the knitted sunset poster is `assets/almas-slogan.jpg`. The hero keeps the sky static (`assets/almas-bg.jpg`, the same photo without the logo) and knits only the sun and the word "Alma's" on top of it, using a silhouette mask (`assets/logo-shape.png`). The animation replays every time the poster re-enters the viewport.
 - **Pending visuals:** the second real product photo is intentionally kept out of this repository (see `.gitignore`) and will be used later to upgrade the catalog images.
 - **Detailed guide:** the complete customization, SEO, marketing and maintenance documentation remains in Spanish below.
 
@@ -45,7 +45,9 @@ Abre <http://localhost:8080>. También puedes abrir `index.html` directamente, a
 | `assets/*.png` | Versiones PNG para redes sociales, schema y sitemap. |
 | `assets/fonts/` | Tipografías locales (funciona sin Google Fonts). |
 | `assets/og-image.jpg` | Imagen para compartir en WhatsApp, Facebook, LinkedIn, etc. |
-| `assets/almas-slogan.jpg` | Cartel de marca (sol tejido + Alma's) que se anima en el héroe. |
+| `assets/almas-slogan.jpg` | Cartel de marca (sol tejido + Alma's); es el resultado final del héroe. |
+| `assets/almas-bg.jpg` | El mismo atardecer sin el logo: es el fondo estático del héroe. |
+| `assets/logo-shape.png` | Silueta del sol y de la palabra; decide qué puntadas se tejen. |
 | `robots.txt`, `sitemap.xml` | Indexación en buscadores. |
 | `site.webmanifest` | Icono y datos al instalar en el móvil. |
 
