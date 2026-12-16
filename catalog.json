@@ -9,10 +9,11 @@
           "name": "Top",
           "price": 14,
           "currency": "USD",
-          "description": "Top tejido a mano, fresco y versátil para el calor cubano.",
+          "description": "Top tejido a mano, fresco y versátil para el calor cubano. Se hace por encargo.",
           "images": [
             "assets/top-1.jpg",
-            "assets/top-2.jpg"
+            "assets/top-2.jpg",
+            "assets/top-3.jpg"
           ],
           "badge": "Más pedido",
           "category": "prendas"
@@ -22,7 +23,7 @@
           "name": "Blusa de coral",
           "price": 20,
           "currency": "USD",
-          "description": "Blusa tejida en tono turquesa, con calado y detalle de abanico.",
+          "description": "Blusa tejida en tono turquesa, con calado y detalle de abanico. Se hace por encargo.",
           "images": [
             "assets/blusa-coral-1.jpg",
             "assets/blusa-coral-2.jpg",
@@ -36,8 +37,10 @@
           "name": "Ponchos",
           "price": 11,
           "currency": "USD",
-          "description": "Poncho ligero, ideal para noches frescas o como capa sobre el traje de baño.",
-          "images": [],
+          "description": "Ponchito ligero, ideal para noches frescas o como capa sobre el traje de baño. Tejido por encargo.",
+          "images": [
+            "assets/poncho-1.jpg"
+          ],
           "badge": null,
           "category": "prendas"
         }
@@ -52,7 +55,7 @@
           "name": "Fantasmitas",
           "price": 2,
           "currency": "USD",
-          "description": "Pareja de aretes amigurumi, tejidos a crochet. Adorables y ligeros.",
+          "description": "Pareja de aretes amigurumi, tejidos a crochet. Adorables, ligeros y por encargo.",
           "images": [
             "assets/aretes-fantasmas-1.jpg"
           ],
@@ -71,7 +74,7 @@
           "name": "Gato negro",
           "price": 8,
           "currency": "USD",
-          "description": "Amigurumi de gato negro con ojos verdes y collar. Hecho a crochet, relleno suave.",
+          "description": "Amigurumi de gato negro con ojos verdes y collar. Hecho a crochet, relleno suave y por encargo.",
           "images": [
             "assets/amigurumi-gato-1.jpg",
             "assets/amigurumi-gato-2.jpg",

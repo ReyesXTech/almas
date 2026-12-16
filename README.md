@@ -76,8 +76,8 @@ Abre <http://localhost:8080>. El catálogo se carga desde `catalog.json` y los c
 | `backend/requirements.txt` | Dependencias del backend. |
 | `catalog.json` | Copia estática del catálogo (la actualiza el backend en cada cambio). |
 | `config.public.json` | Copia pública de los contactos, sin token (la actualiza el backend). |
-| `assets/fondo-atardecer.jpg` | Fondo fijo de la página (atardecer pre-desenfocado). |
-| `assets/top-*.jpg`, `assets/blusa-coral-*.jpg`, `assets/aretes-fantasmas-*.jpg`, `assets/amigurumi-gato-*.jpg` | Fotos reales de los productos (800 × 1000). |
+| `assets/fondo-atardecer.jpg` | Fondo fijo de toda la web: atardecer limpio con tinte rosado y suavizado. |
+| `assets/top-*.jpg`, `assets/blusa-coral-*.jpg`, `assets/poncho-1.jpg`, `assets/aretes-fantasmas-*.jpg`, `assets/amigurumi-gato-*.jpg` | Fotos reales de los productos (800 × 1000). |
 | `assets/uploads/` | Imágenes subidas desde el panel (no se versiona). |
 | `assets/almas-slogan.jpg` | Cartel de marca (sol tejido + Alma's); resultado final del héroe. |
 | `assets/almas-bg.jpg` | El mismo atardecer sin el logo: fondo estático del héroe. |
@@ -119,13 +119,15 @@ El token se guarda en `localStorage` de ese navegador. `admin.html` incluye `noi
   - `ALMAS_ADMIN_TOKEN`: token del panel (tiene prioridad sobre `config.json`). Recomendado en producción.
   - `ALMAS_CORS_ORIGINS`: orígenes permitidos separados por coma. Por defecto `*`.
 
-### 3.4 Fotos actuales y pendientes
+### 3.4 Fotos actuales
 
-- **Blusas → Top (14 USD):** `top-1.jpg` y `top-2.jpg` (selfies con top naranja). Faltan las fotos de espejo con top rosa y la del Malecón: súbelas desde el panel cuando las tengas.
+- **Blusas → Top (14 USD):** `top-1.jpg` (espejo con top rosa), `top-2.jpg` (detalle del top rosa) y `top-3.jpg` (Malecón, top borgoña).
 - **Blusas → Blusa de coral (20 USD):** `blusa-coral-1.jpg`, `blusa-coral-2.jpg`, `blusa-coral-3.jpg` (turquesa).
-- **Blusas → Ponchos (11 USD):** sin foto por ahora; se muestra una tarjeta “Foto próximamente”. En cuanto subas una foto desde el panel desaparece el marcador.
-- **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.jpg`. Falta la segunda foto.
+- **Blusas → Ponchos (11 USD):** `poncho-1.jpg` (el ponchito naranja, foto actualizada).
+- **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.jpg`.
 - **Amigurumis → Gato negro (8 USD):** `amigurumi-gato-1.jpg` … `amigurumi-gato-5.jpg`, con el aviso de que las fotos son ejemplos de encargos.
+
+Todas las piezas se anuncian como **trabajos por encargo** (barra superior, héroe, sección de colección, proceso, descripciones de producto y JSON-LD). Las fotos se pueden cambiar o añadir desde el panel de administración.
 
 ### 3.5 Contacto
 
@@ -198,13 +200,12 @@ La web está publicada en `https://reyesxtech.github.io/almas/`. Si conectas un 
 - Propuesta de valor clara arriba del pliegue: “Piezas que se sienten como un abrazo”.
 - CTAs visibles: colección, WhatsApp y pedido directo desde cada producto.
 - Sección de amigurumis con aviso honesto: “Las fotos son ejemplos de encargos”.
-- Escasez honesta: “Cupos limitados cada mes”.
 - Reduce la fricción: formulario que abre WhatsApp con el mensaje escrito.
 - Microcopy de confianza: respuesta en menos de 24 h, pago local, garantía de ajuste.
 - FAQ que resuelve objeciones (plazos, tallas, envíos, cuidado, pago).
 - Botón flotante de WhatsApp en móvil.
 - Carruseles con varias fotos por pieza y secciones por categoría.
-- Enfoque regalo: empaque cuidado, aretes y amigurumis.
+- Enfoque regalo: aretes y amigurumis.
 
 ### Acciones de marketing recomendadas
 
@@ -225,7 +226,7 @@ La web está publicada en `https://reyesxtech.github.io/almas/`. Si conectas un 
 
 **Días 1–7**
 
-- Subir las fotos que falten (top rosa, Malecón, ponchos, segunda de aretes) y revisar precios.
+- Revisar precios y fotos, cambiar el `adminToken` y publicar.
 - Cambiar el `adminToken` y publicar.
 - Verificar en Google Search Console y crear/optimizar Google Business Profile.
 - Actualizar bio de Instagram y WhatsApp Business.
@@ -256,7 +257,7 @@ La web está publicada en `https://reyesxtech.github.io/almas/`. Si conectas un 
 1. “Cómo cuidar una prenda tejida a mano para que dure años”.
 2. “5 regalos hechos a mano para un bebé en Cuba”.
 3. “Detrás de una pieza: horas de trabajo y por qué vale lo que cuesta”.
-4. “Qué hilo elegir según el clima: algodón, merino o bambú”.
+4. “Ideas de regalo tejidas a mano para esta temporada”.
 5. “Cómo combinar un crochet top en 4 looks”.
 6. “Amigurumis personalizados: ideas, tamaños y precios”.
 
