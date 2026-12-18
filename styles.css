@@ -266,18 +266,6 @@ h1 em, h2 em {
 }
 .text-link:hover { gap: 0.8rem; color: var(--terracotta); }
 
-/* ---------- Barra de anuncio ---------- */
-.announcement {
-  background: var(--ink);
-  color: rgba(255, 253, 249, 0.86);
-  text-align: center;
-  font-size: 0.73rem;
-  letter-spacing: 0.13em;
-  text-transform: uppercase;
-  padding: 0.55rem var(--gutter);
-}
-.announcement span { color: var(--gold); }
-
 /* ---------- Header ---------- */
 .site-header {
   position: sticky;
@@ -1347,7 +1335,6 @@ body.nav-open .wa-float {
   .hero-trust { gap: 1.2rem; }
   .hero-actions .btn { width: 100%; }
   .contact { border-radius: 0; }
-  .announcement { font-size: 0.64rem; letter-spacing: 0.08em; }
   .toast { bottom: 5.2rem; }
   .lightbox { padding: 3.5rem 0.85rem 5rem; }
   .lightbox__img { max-width: 100%; max-height: calc(100vh - 12rem); max-height: calc(100dvh - 12rem); }
