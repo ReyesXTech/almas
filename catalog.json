@@ -68,6 +68,23 @@
             "Aretes tejidos a crochet en color naranja",
             "Aretes tejidos a crochet con forma de fantasmita naranja y blanco"
           ]
+        },
+        {
+          "id": "aretes-2d",
+          "name": "Aretes en 2D",
+          "price": 1.5,
+          "currency": "USD",
+          "description": "Pareja de aretes tejidos a crochet con diseño plano y ligero, en color verde, blanco o azul. Se hace por encargo.",
+          "images": [
+            "assets/aretes-2d-1.webp",
+            "assets/aretes-2d-2.webp"
+          ],
+          "imageAlts": [
+            "Aretes en 2D verdes tejidos a crochet con forma de flor",
+            "Aretes en 2D blancos y azules tejidos a crochet"
+          ],
+          "badge": "Nuevo",
+          "category": "accesorios"
         }
       ]
     },
