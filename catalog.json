@@ -11,9 +11,9 @@
           "currency": "USD",
           "description": "Top tejido a mano, fresco y versátil para el calor cubano. Se hace por encargo.",
           "images": [
-            "assets/top-1.jpg",
-            "assets/top-2.jpg",
-            "assets/top-3.jpg"
+            "assets/top-1.webp",
+            "assets/top-2.webp",
+            "assets/top-3.webp"
           ],
           "badge": "Más pedido",
           "category": "prendas"
@@ -25,9 +25,9 @@
           "currency": "USD",
           "description": "Blusa tejida en tono turquesa, con calado y detalle de abanico. Se hace por encargo.",
           "images": [
-            "assets/blusa-coral-1.jpg",
-            "assets/blusa-coral-2.jpg",
-            "assets/blusa-coral-3.jpg"
+            "assets/blusa-coral-1.webp",
+            "assets/blusa-coral-2.webp",
+            "assets/blusa-coral-3.webp"
           ],
           "badge": "Nuevo",
           "category": "prendas"
@@ -39,7 +39,7 @@
           "currency": "USD",
           "description": "Ponchito ligero, ideal para noches frescas o como capa sobre el traje de baño. Tejido por encargo.",
           "images": [
-            "assets/poncho-1.jpg"
+            "assets/poncho-1.webp"
           ],
           "badge": null,
           "category": "prendas"
@@ -57,7 +57,7 @@
           "currency": "USD",
           "description": "Pareja de aretes amigurumi, tejidos a crochet. Adorables, ligeros y por encargo.",
           "images": [
-            "assets/aretes-fantasmas-1.jpg"
+            "assets/aretes-fantasmas-1.webp"
           ],
           "badge": "Para regalar",
           "category": "accesorios"
@@ -76,11 +76,11 @@
           "currency": "USD",
           "description": "Amigurumi de gato negro con ojos verdes y collar. Hecho a crochet, relleno suave y por encargo.",
           "images": [
-            "assets/amigurumi-gato-1.jpg",
-            "assets/amigurumi-gato-2.jpg",
-            "assets/amigurumi-gato-3.jpg",
-            "assets/amigurumi-gato-4.jpg",
-            "assets/amigurumi-gato-5.jpg"
+            "assets/amigurumi-gato-1.webp",
+            "assets/amigurumi-gato-2.webp",
+            "assets/amigurumi-gato-3.webp",
+            "assets/amigurumi-gato-4.webp",
+            "assets/amigurumi-gato-5.webp"
           ],
           "badge": "Hecho por encargo",
           "category": "regalos"

@@ -9,7 +9,7 @@ Monorepo for **Alma's**, a handmade knitwear studio in Havana, Cuba: a dependenc
 - **Purpose:** showcase hand-knitted tops, blouses, ponchos, earrings and amigurumi made to order, and route orders to WhatsApp.
 - **Stack:** HTML5, modern CSS and vanilla JavaScript for the storefront; FastAPI + Uvicorn + Pillow (JSON file storage, no database) for the API and admin panel.
 - **Features:** responsive layout, product categories with photo carousels, scroll-reveal animations, stitch-by-stitch knit animation for the brand poster, FAQ accordion, order form that pre-fills a WhatsApp message, self-hosted fonts, sunset page background, and technical SEO (canonical, hreflang, Open Graph, Twitter Card, JSON-LD for `Store`, `ItemList` and `FAQPage`, `robots.txt`, `sitemap.xml`, `site.webmanifest`).
-- **Backend / admin:** JSON CRUD for categories and products, image upload (auto-optimised to JPEG with Pillow), contact config editing, token-protected (`adminToken` in `backend/config.json` or `ALMAS_ADMIN_TOKEN` env var).
+- **Backend / admin:** JSON CRUD for categories and products, image upload (auto-converted to optimised WebP with Pillow), contact config editing, token-protected (`adminToken` in `backend/config.json` or `ALMAS_ADMIN_TOKEN` env var).
 - **Static fallback:** when no API is reachable (e.g. GitHub Pages), the frontend loads `catalog.json` and `config.public.json`, which the backend keeps in sync on every change.
 - **Hosting:** GitHub Pages serves the static storefront from the `main` branch root; the FastAPI app can serve the whole site (`uvicorn backend.main:app`) or run on any Python host with `ALMAS_CORS_ORIGINS` / `window.ALMAS_API_BASE` configured.
 - **Project structure:**
@@ -17,8 +17,8 @@ Monorepo for **Alma's**, a handmade knitwear studio in Havana, Cuba: a dependenc
   - `admin.html`, `admin.js` — admin panel.
   - `catalog.json`, `config.public.json` — static snapshots used as fallback without a backend.
   - `backend/` — `main.py` (FastAPI), `products.json`, `config.example.json`, `requirements.txt`. `backend/config.json` is local only (contains the admin token, gitignored).
-  - `assets/` — optimised product photos, brand poster, sunset background, fonts and icons. Uploads go to `assets/uploads/` (gitignored).
-- **Brand assets:** the knitted sunset poster is `assets/almas-slogan.jpg`. The hero keeps the sky static (`assets/almas-bg.jpg`, the same photo without the logo) and knits only the sun and the word "Alma's" on top of it, using a silhouette mask (`assets/logo-shape.png`). The animation replays every time the poster re-enters the viewport.
+  - `assets/` — optimised WebP product photos, brand poster, sunset background, fonts and icons. Uploads go to `assets/uploads/` (gitignored).
+- **Brand assets:** the knitted sunset poster is `assets/almas-slogan.webp`. The hero keeps the sky static (`assets/almas-bg.webp`, the same photo without the logo) and knits only the sun and the word "Alma's" on top of it, using a silhouette mask (`assets/logo-shape.png`). The animation replays every time the poster re-enters the viewport.
 - **Detailed guide:** the complete setup, admin, deployment and maintenance documentation is in Spanish below.
 
 ---
@@ -69,18 +69,19 @@ Abre <http://localhost:8080>. El catálogo se carga desde `catalog.json` y los c
 | `styles.css` | Diseño completo, responsive y accesible. |
 | `script.js` | Contacto, menú, animaciones, catálogo, carruseles y formulario. |
 | `admin.html`, `admin.js` | Panel de gestión (productos, fotos, configuración). |
-| `backend/main.py` | API FastAPI: catálogo, configuración, subida de imágenes y servidor estático. |
+| `backend/main.py` | API FastAPI: catálogo, configuración, subida de imágenes (convertidas a WebP) y servidor estático. |
+| `backend/convert_images.py` | Utilidad para convertir a WebP imágenes que se añadan a mano al repositorio. |
 | `backend/products.json` | Catálogo editable: categorías, productos, precios y rutas de fotos. |
 | `backend/config.json` | Configuración local con `adminToken` (**no se versiona**; se crea solo). |
 | `backend/config.example.json` | Plantilla versionada de la configuración. |
 | `backend/requirements.txt` | Dependencias del backend. |
 | `catalog.json` | Copia estática del catálogo (la actualiza el backend en cada cambio). |
 | `config.public.json` | Copia pública de los contactos, sin token (la actualiza el backend). |
-| `assets/fondo-atardecer.jpg` | Fondo fijo de toda la web: atardecer limpio con tinte rosado y suavizado. |
-| `assets/top-*.jpg`, `assets/blusa-coral-*.jpg`, `assets/poncho-1.jpg`, `assets/aretes-fantasmas-*.jpg`, `assets/amigurumi-gato-*.jpg` | Fotos reales de los productos (800 × 1000). |
-| `assets/uploads/` | Imágenes subidas desde el panel (no se versiona). |
-| `assets/almas-slogan.jpg` | Cartel de marca (sol tejido + Alma's); resultado final del héroe. |
-| `assets/almas-bg.jpg` | El mismo atardecer sin el logo: fondo estático del héroe. |
+| `assets/fondo-atardecer.webp` | Fondo de toda la web en una capa fija propia (`body::before`, sin `background-attachment: fixed` en la raíz): atardecer limpio con tinte rosado y suavizado. |
+| `assets/top-*.webp`, `assets/blusa-coral-*.webp`, `assets/poncho-1.webp`, `assets/aretes-fantasmas-*.webp`, `assets/amigurumi-gato-*.webp` | Fotos reales de los productos en WebP (hasta 800 × 1000). |
+| `assets/uploads/` | Imágenes subidas desde el panel, ya en WebP (no se versiona). |
+| `assets/almas-slogan.webp` | Cartel de marca (sol tejido + Alma's); resultado final del héroe. |
+| `assets/almas-bg.webp` | El mismo atardecer sin el logo: fondo estático del héroe. |
 | `assets/logo-shape.png` | Silueta del sol y de la palabra; decide qué puntadas se tejen. |
 | `assets/og-image.jpg`, `assets/favicon.svg`, `assets/apple-touch-icon.png` | Imagen para compartir e iconos. |
 | `assets/fonts/` | Tipografías locales (funciona sin Google Fonts). |
@@ -108,7 +109,7 @@ El token se guarda en `localStorage` de ese navegador. `admin.html` incluye `noi
 
 - **Almacenamiento:** `backend/products.json` y `backend/config.json` (JSON con escritura atómica; sin base de datos).
 - **Sincronización estática:** cada cambio en productos o configuración reescribe `catalog.json` y `config.public.json` en la raíz. Si haces el cambio en local y haces `git push`, GitHub Pages queda actualizado.
-- **Subidas:** las imágenes se validan con Pillow, se redimensionan (máximo 1600 px por lado), se convierten a JPEG optimizado (calidad 85) y se guardan en `assets/uploads/`.
+- **Subidas:** las imágenes se validan con Pillow, se redimensionan (máximo 1600 px por lado), se convierten a WebP optimizado (calidad 80, método 6) y se guardan en `assets/uploads/`. Si añades una imagen a mano al repositorio, conviértela con `python backend/convert_images.py --dir assets --replace` (o pasando archivos sueltos) y actualiza las rutas en `backend/products.json` y `catalog.json`.
 - **Endpoints principales:**
   - `GET /api/health`, `GET /api/config`, `GET /api/products`, `GET /api/products/{categoria}`
   - `PUT /api/config` · protegido con `Authorization: Bearer <token>`
@@ -121,13 +122,13 @@ El token se guarda en `localStorage` de ese navegador. `admin.html` incluye `noi
 
 ### 3.4 Fotos actuales
 
-- **Blusas → Top (14 USD):** `top-1.jpg` (espejo con top rosa), `top-2.jpg` (detalle del top rosa) y `top-3.jpg` (Malecón, top borgoña).
-- **Blusas → Blusa de coral (20 USD):** `blusa-coral-1.jpg`, `blusa-coral-2.jpg`, `blusa-coral-3.jpg` (turquesa).
-- **Blusas → Ponchos (11 USD):** `poncho-1.jpg` (el ponchito naranja, foto actualizada).
-- **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.jpg`.
-- **Amigurumis → Gato negro (8 USD):** `amigurumi-gato-1.jpg` … `amigurumi-gato-5.jpg`, con el aviso de que las fotos son ejemplos de encargos.
+- **Blusas → Top (14 USD):** `top-1.webp` (espejo con top rosa), `top-2.webp` (detalle del top rosa) y `top-3.webp` (Malecón, top borgoña).
+- **Blusas → Blusa de coral (20 USD):** `blusa-coral-1.webp`, `blusa-coral-2.webp`, `blusa-coral-3.webp` (turquesa).
+- **Blusas → Ponchos (11 USD):** `poncho-1.webp` (el ponchito naranja, foto actualizada).
+- **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.webp`.
+- **Amigurumis → Gato negro (8 USD):** `amigurumi-gato-1.webp` … `amigurumi-gato-5.webp`, con el aviso de que las fotos son ejemplos de encargos.
 
-Todas las piezas se anuncian como **trabajos por encargo** (barra superior, héroe, sección de colección, descripciones de producto y JSON-LD). Las fotos se pueden cambiar o añadir desde el panel de administración.
+Todas las piezas se anuncian como **trabajos por encargo** (barra superior, héroe, sección de colección, descripciones de producto y JSON-LD). Las fotos se pueden cambiar o añadir desde el panel de administración y se sirven en WebP para cargar más rápido. El fondo del sitio vive en una capa fija propia con `transform: translateZ(0)` y `100lvh` en lugar de `background-attachment: fixed`, para que el navegador móvil no lo repinte ni lo redimensione al hacer scroll.
 
 ### 3.5 Contacto
 

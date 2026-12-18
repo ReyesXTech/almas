@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://reyesxtech.github.io/almas/</loc>
-    <lastmod>2026-12-16</lastmod>
+    <lastmod>2026-12-18</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -11,23 +11,23 @@
       <image:title>Alma's: tejidos hechos a mano en La Habana, Cuba</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://reyesxtech.github.io/almas/assets/top-1.jpg</image:loc>
+      <image:loc>https://reyesxtech.github.io/almas/assets/top-1.webp</image:loc>
       <image:title>Top tejido a mano por encargo</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://reyesxtech.github.io/almas/assets/poncho-1.jpg</image:loc>
+      <image:loc>https://reyesxtech.github.io/almas/assets/poncho-1.webp</image:loc>
       <image:title>Ponchito naranja tejido a mano por encargo</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://reyesxtech.github.io/almas/assets/blusa-coral-1.jpg</image:loc>
+      <image:loc>https://reyesxtech.github.io/almas/assets/blusa-coral-1.webp</image:loc>
       <image:title>Blusa turquesa tejida a mano con calado</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://reyesxtech.github.io/almas/assets/aretes-fantasmas-1.jpg</image:loc>
+      <image:loc>https://reyesxtech.github.io/almas/assets/aretes-fantasmas-1.webp</image:loc>
       <image:title>Aretes fantasmitas tejidos a crochet</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://reyesxtech.github.io/almas/assets/amigurumi-gato-1.jpg</image:loc>
+      <image:loc>https://reyesxtech.github.io/almas/assets/amigurumi-gato-1.webp</image:loc>
       <image:title>Gato negro amigurumi tejido a mano</image:title>
     </image:image>
   </url>

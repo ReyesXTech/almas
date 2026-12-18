@@ -53,6 +53,7 @@ UPLOAD_URL_PREFIX = "assets/uploads/"
 PLACEHOLDER_TOKEN = "cambia-esto-por-un-token-secreto-largo"
 MAX_UPLOAD_BYTES = 12 * 1024 * 1024
 MAX_IMAGE_SIDE = 1600
+WEBP_QUALITY = 80
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
 IMAGE_PATH_RE = re.compile(r"^assets/[A-Za-z0-9._/-]+$")
 
@@ -449,8 +450,9 @@ async def upload_image(file: UploadFile = File(...)) -> dict:
             img = flatten_to_rgb(img)
             img.thumbnail((MAX_IMAGE_SIDE, MAX_IMAGE_SIDE), Image.LANCZOS)
             UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-            filename = f"{uuid.uuid4().hex}.jpg"
-            img.save(UPLOAD_DIR / filename, "JPEG", quality=85, optimize=True, progressive=True)
+            # WebP pesa bastante menos que JPEG/PNG y acelera la carga en móvil.
+            filename = f"{uuid.uuid4().hex}.webp"
+            img.save(UPLOAD_DIR / filename, "WEBP", quality=WEBP_QUALITY, method=6)
     except (UnidentifiedImageError, OSError, ValueError):
         raise HTTPException(status_code=400, detail="No se pudo leer la imagen")
     return {"ok": True, "filename": filename, "path": f"{UPLOAD_URL_PREFIX}{filename}"}

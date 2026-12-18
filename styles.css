@@ -35,25 +35,52 @@ html {
   scroll-behavior: smooth;
   scroll-padding-top: 96px;
   -webkit-text-size-adjust: 100%;
-  background: #fdf0f2 url("assets/fondo-atardecer.jpg") center / cover no-repeat fixed;
+  /* Color sólido de respaldo: nunca se ve blanco mientras carga o hace scroll */
+  background-color: #fdf0f2;
   min-height: 100%;
 }
 
 body {
+  position: relative;
   margin: 0;
-  /* Velo rosado suave sobre el atardecer para mantener la lectura cómoda */
-  background: linear-gradient(
-    180deg,
-    rgba(253, 239, 242, 0.7) 0%,
-    rgba(253, 242, 244, 0.79) 55%,
-    rgba(253, 239, 242, 0.73) 100%
-  );
+  /* El fondo vive en una capa fija propia (body::before), no en html:
+     background-attachment: fixed en la raíz se repinta en el hilo principal
+     en móvil (y se redimensiona al ocultarse la barra del navegador), lo que
+     provoca tirones y destellos claros al hacer scroll. */
+  background: transparent;
   color: var(--ink);
   font-family: var(--font-body);
   font-size: 1rem;
   line-height: 1.65;
   -webkit-font-smoothing: antialiased;
   overflow-x: hidden;
+  overflow-x: clip;
+}
+
+/* Fondo fijo de toda la web: atardecer rosado suavizado + velo para leer bien.
+   transform lo promociona a su propia capa para que el compositor lo mueva
+   sin repintarlo, y 100lvh evita que la barra del móvil lo redimensione. */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100vh;
+  height: 100lvh;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(
+      180deg,
+      rgba(253, 239, 242, 0.7) 0%,
+      rgba(253, 242, 244, 0.79) 55%,
+      rgba(253, 239, 242, 0.73) 100%
+    ),
+    url("assets/fondo-atardecer.webp") center / cover no-repeat #fdf0f2;
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
 img { max-width: 100%; display: block; }
@@ -470,8 +497,7 @@ html.js [data-knit-reveal].is-revealed .knit-image {
   align-items: center;
   gap: 0.65rem;
   padding: 0.75rem 1.05rem;
-  background: rgba(255, 253, 249, 0.94);
-  backdrop-filter: blur(8px);
+  background: rgba(255, 253, 249, 0.97);
   border: 1px solid rgba(42, 29, 26, 0.08);
   border-radius: 14px;
   box-shadow: var(--shadow-md);
@@ -694,9 +720,7 @@ html.js [data-knit-reveal].is-revealed .knit-image {
   gap: 0.35rem;
   padding: 0.32rem 0.5rem;
   border-radius: 999px;
-  background: rgba(42, 29, 26, 0.3);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
+  background: rgba(42, 29, 26, 0.42);
 }
 .product-carousel__dot {
   width: 7px;
@@ -716,8 +740,7 @@ html.js [data-knit-reveal].is-revealed .knit-image {
   top: 0.9rem;
   left: 0.9rem;
   padding: 0.32rem 0.7rem;
-  background: rgba(255, 253, 249, 0.93);
-  backdrop-filter: blur(6px);
+  background: rgba(255, 253, 249, 0.96);
   border-radius: 999px;
   font-size: 0.66rem;
   font-weight: 600;
@@ -725,7 +748,7 @@ html.js [data-knit-reveal].is-revealed .knit-image {
   text-transform: uppercase;
   color: var(--terracotta-dark);
 }
-.product-tag--sage { color: #4d5c41; background: rgba(231, 232, 214, 0.94); }
+.product-tag--sage { color: #4d5c41; background: rgba(231, 232, 214, 0.96); }
 
 .product-body {
   display: flex;
@@ -1189,6 +1212,13 @@ body.nav-open .wa-float {
 
 @media (max-width: 780px) {
   html { scroll-padding-top: 80px; }
+  /* Sin backdrop-filter en móvil: el blur del header se recalcula en cada
+     frame sobre el contenido que pasa por debajo y provoca tirones. */
+  .site-header {
+    background: rgba(253, 245, 234, 0.97);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
   .nav { min-height: 66px; }
   .nav-toggle { display: block; order: 3; }
   .nav-cta { display: none; }

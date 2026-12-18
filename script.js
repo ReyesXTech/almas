@@ -183,7 +183,10 @@ function setupKnitReveal() {
   const ctx = canvas.getContext("2d");
   const mask = document.createElement("canvas");
   const maskCtx = mask.getContext("2d");
-  if (!ctx || !maskCtx) {
+  // Copia ya recortada del cartel: evita reescalar la imagen completa en cada frame.
+  const base = document.createElement("canvas");
+  const baseCtx = base.getContext("2d");
+  if (!ctx || !maskCtx || !baseCtx) {
     finished();
     return;
   }
@@ -247,7 +250,10 @@ function setupKnitReveal() {
     const rect = frame.getBoundingClientRect();
     if (!rect.width || !rect.height) return false;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // En móvil basta 1.5x durante la animación (el cartel final es una imagen
+    // nítida a tamaño completo): menos píxeles que pintar en cada frame.
+    const compact = window.matchMedia("(max-width: 780px)").matches;
+    const dpr = Math.min(window.devicePixelRatio || 1, compact ? 1.5 : 2);
     width = rect.width;
     height = rect.height;
     canvas.width = Math.round(width * dpr);
@@ -273,6 +279,13 @@ function setupKnitReveal() {
       crop.sh = iw / boxRatio;
       crop.sy = (ih - crop.sh) / 2;
     }
+
+    // Copia base del cartel ajustada al encuadre, una sola vez por layout.
+    base.width = canvas.width;
+    base.height = canvas.height;
+    baseCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    baseCtx.clearRect(0, 0, width, height);
+    baseCtx.drawImage(image, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
 
     const toPoster = (x, y) => [
       (crop.sx + (x / width) * crop.sw) / iw,
@@ -324,7 +337,7 @@ function setupKnitReveal() {
     if (!width || !height) return;
 
     ctx.clearRect(0, 0, width, height);
-    ctx.drawImage(image, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
+    ctx.drawImage(base, 0, 0, width, height);
 
     if (p >= 1) return;
 
@@ -368,7 +381,7 @@ function setupKnitReveal() {
       ctx.globalCompositeOperation = "lighter";
       ctx.strokeStyle = "rgba(248, 205, 138, 0.5)";
       ctx.shadowColor = "rgba(244, 190, 110, 0.75)";
-      ctx.shadowBlur = 12;
+      ctx.shadowBlur = width <= 560 ? 6 : 12;
       ctx.lineWidth = 1.6;
       ctx.beginPath();
       for (let x = from; x <= to; x += 8) {
@@ -415,8 +428,9 @@ function setupKnitReveal() {
   };
 
   window.addEventListener("resize", () => {
-    if (!ready || running || !layout()) return;
-    paint(frame.classList.contains("is-revealed") ? 1 : progress);
+    if (!ready || running || frame.classList.contains("is-revealed")) return;
+    if (!layout()) return;
+    paint(progress);
   });
 
   Promise.all([
@@ -458,7 +472,8 @@ function setupKnitReveal() {
           armed = true;
           running = false;
           progress = 0;
-          if (ready && width) paint(0);
+          // No hace falta repintar el cartel fuera de pantalla: al marcar
+          // is-revealed se muestra la imagen final y el canvas se desvanece.
           finished();
         }, 400);
       });
