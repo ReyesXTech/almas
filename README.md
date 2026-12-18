@@ -135,7 +135,7 @@ El panel vive en `admin.html` (`noindex`, sin enlace desde la web pública). No 
 - **Blusas → Blusa de coral (20 USD):** `blusa-coral-1.webp`, `blusa-coral-2.webp`, `blusa-coral-3.webp` (turquesa).
 - **Blusas → Ponchos (11 USD):** `poncho-1.webp` (el ponchito naranja, foto actualizada).
 - **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.webp` (fantasmitas blancos), `aretes-fantasmas-2.webp` (pareja naranja en la mano) y `aretes-fantasmas-3.webp` (fantasmitas naranjas y blancos en la tarjeta).
-- **Aretes → Aretes en 2D (1.50 USD):** `aretes-2d-1.webp` (flores verdes) y `aretes-2d-2.webp` (blancos y azules).
+- **Aretes → Aretes en 2D (1.50 USD):** `aretes-2d-1.webp` (flores verdes), `aretes-2d-2.webp` (blancos y azules) y `aretes-2d-3.webp` (verdes con forma de corazón).
 - **Amigurumis → Gato negro (8 USD):** `amigurumi-gato-1.webp` … `amigurumi-gato-5.webp`.
 - **Bandanas → Bandanas (3 USD):** `bandana-1.webp` (vista completa) y `bandana-2.webp` (detalle del tejido).
 - **Organizadores → Organizador de aretes (6 USD):** `organizador-aretes-1.webp`.

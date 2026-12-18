@@ -77,11 +77,13 @@
           "description": "Pareja de aretes tejidos a crochet con diseño plano y ligero, en color verde, blanco o azul. Se hace por encargo.",
           "images": [
             "assets/aretes-2d-1.webp",
-            "assets/aretes-2d-2.webp"
+            "assets/aretes-2d-2.webp",
+            "assets/aretes-2d-3.webp"
           ],
           "imageAlts": [
             "Aretes en 2D verdes tejidos a crochet con forma de flor",
-            "Aretes en 2D blancos y azules tejidos a crochet"
+            "Aretes en 2D blancos y azules tejidos a crochet",
+            "Aretes en 2D verdes tejidos a crochet con forma de corazón"
           ],
           "badge": "Nuevo",
           "category": "accesorios"
