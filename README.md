@@ -18,7 +18,7 @@ Monorepo for **Alma's**, a handmade knitwear studio in Havana, Cuba: a dependenc
   - `catalog.json`, `config.public.json` — static snapshots used as fallback without a backend.
   - `backend/` — `main.py` (FastAPI), `products.json`, `config.example.json`, `requirements.txt`. `backend/config.json` is local only (contains the admin token, gitignored).
   - `assets/` — optimised WebP product photos, brand poster, sunset background, fonts and icons. Uploads go to `assets/uploads/` (gitignored).
-- **Brand assets:** the knitted sunset poster is `assets/almas-slogan.webp`. The hero keeps the sky static (`assets/almas-bg.webp`, the same photo without the logo) and knits only the sun and the word "Alma's" on top of it, using a silhouette mask (`assets/logo-shape.png`). The animation replays every time the poster re-enters the viewport.
+- **Brand assets:** the knitted sunset poster is `assets/almas-slogan.webp`. The hero keeps the sky static (`assets/almas-bg.webp`, the same photo without the logo) and knits only the sun and the word "Alma's" on top of it, using a silhouette mask (`assets/logo-shape.png`). The animation replays every time the poster re-enters the viewport or when the pointer hovers over it on desktop.
 - **Detailed guide:** the complete setup, admin, deployment and maintenance documentation is in Spanish below.
 
 ---

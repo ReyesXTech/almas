@@ -209,6 +209,7 @@ function setupKnitReveal() {
   let rowExtent = [];
   let progress = 0;
   let running = false;
+  let animationRun = 0;
   let ready = false;
   let pendingStart = false;
 
@@ -405,6 +406,7 @@ function setupKnitReveal() {
     }
 
     running = true;
+    const currentRun = ++animationRun;
     progress = 0;
     // Reinicio sin transición: el logo desaparece y vuelve a tejerse.
     frame.classList.add("is-resetting");
@@ -414,7 +416,7 @@ function setupKnitReveal() {
 
     const begin = performance.now();
     const tick = (now) => {
-      if (!running) return;
+      if (!running || currentRun !== animationRun) return;
       const t = Math.min(1, (now - begin) / DURATION);
       progress = t;
       paint(t);
@@ -471,6 +473,7 @@ function setupKnitReveal() {
           outTimer = 0;
           armed = true;
           running = false;
+          animationRun += 1;
           progress = 0;
           // No hace falta repintar el cartel fuera de pantalla: al marcar
           // is-revealed se muestra la imagen final y el canvas se desvanece.
@@ -481,6 +484,21 @@ function setupKnitReveal() {
     { threshold: 0, rootMargin: "-15% 0px -15% 0px" }
   );
   observer.observe(frame);
+
+  // Pasar el ratón por el cartel vuelve a disparar la animación (no en táctil).
+  frame.addEventListener("pointerenter", (event) => {
+    if (event.pointerType === "touch") return;
+    if (!ready) {
+      pendingStart = true;
+      return;
+    }
+    if (outTimer) {
+      clearTimeout(outTimer);
+      outTimer = 0;
+    }
+    armed = false;
+    animate();
+  });
 }
 
 /* ---------- Navegación activa ---------- */
