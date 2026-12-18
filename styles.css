@@ -491,45 +491,6 @@ html.js [data-knit-reveal].is-revealed .knit-image {
   transition: opacity 0.45s ease;
 }
 
-.hero-sticker {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  padding: 0.75rem 1.05rem;
-  background: rgba(255, 253, 249, 0.97);
-  border: 1px solid rgba(42, 29, 26, 0.08);
-  border-radius: 14px;
-  box-shadow: var(--shadow-md);
-  font-size: 0.72rem;
-  line-height: 1.35;
-  color: var(--muted);
-}
-.hero-sticker strong { color: var(--ink); font-weight: 600; }
-.hero-sticker--top { top: 8%; left: -6%; transform: rotate(-3deg); }
-.hero-sticker--bottom { bottom: 7%; right: -5%; transform: rotate(2.5deg); }
-
-.sticker-icon {
-  display: grid;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--sage-soft);
-  color: var(--sage);
-  font-size: 1rem;
-}
-
-.sticker-avatars { display: flex; }
-.sticker-avatars span {
-  width: 26px;
-  height: 26px;
-  border-radius: 50%;
-  border: 2px solid var(--paper);
-  margin-left: -8px;
-}
-.sticker-avatars span:first-child { margin-left: 0; }
-
 /* ---------- Divisor de hilo ---------- */
 .yarn-divider {
   display: flex;
@@ -1195,8 +1156,6 @@ body.nav-open .wa-float {
   .hero { grid-template-columns: 1fr; gap: 2.5rem; }
   .hero-copy { max-width: 40rem; }
   .hero-media { max-width: 34rem; width: 100%; margin-inline: auto; }
-  .hero-sticker--top { left: -2%; }
-  .hero-sticker--bottom { right: -2%; }
 
   .product-grid { grid-template-columns: repeat(2, 1fr); }
 
@@ -1282,9 +1241,6 @@ body.nav-open .wa-float {
 
 @media (max-width: 560px) {
   .product-grid { grid-template-columns: 1fr; }
-  .hero-sticker { font-size: 0.68rem; padding: 0.6rem 0.8rem; }
-  .hero-sticker--top { top: 4%; left: -1%; }
-  .hero-sticker--bottom { bottom: 4%; right: -1%; }
   .hero-trust li { border-right: 0; margin-right: 0; padding-right: 0; flex: 1 1 45%; }
   .hero-trust { gap: 1.2rem; }
   .hero-actions .btn { width: 100%; }
