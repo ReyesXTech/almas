@@ -134,8 +134,10 @@ El panel vive en `admin.html` (`noindex`, sin enlace desde la web pública). No 
 - **Blusas → Top (14 USD):** `top-1.webp` (espejo con top rosa), `top-2.webp` (detalle del top rosa) y `top-3.webp` (Malecón, top borgoña).
 - **Blusas → Blusa de coral (20 USD):** `blusa-coral-1.webp`, `blusa-coral-2.webp`, `blusa-coral-3.webp` (turquesa).
 - **Blusas → Ponchos (11 USD):** `poncho-1.webp` (el ponchito naranja, foto actualizada).
-- **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.webp`.
+- **Aretes → Fantasmitas (2 USD):** `aretes-fantasmas-1.webp` (fantasmitas blancos), `aretes-fantasmas-2.webp` (pareja naranja en la mano) y `aretes-fantasmas-3.webp` (fantasmitas naranjas y blancos en la tarjeta).
 - **Amigurumis → Gato negro (8 USD):** `amigurumi-gato-1.webp` … `amigurumi-gato-5.webp`, con el aviso de que las fotos son ejemplos de encargos.
+- **Bandanas → Bandanas (3 USD):** `bandana-1.webp` (vista completa) y `bandana-2.webp` (detalle del tejido).
+- **Organizadores → Organizador de aretes (6 USD):** `organizador-aretes-1.webp`.
 
 Todas las piezas se anuncian como **trabajos por encargo** (barra superior, héroe, sección de colección, descripciones de producto y JSON-LD). Las fotos se pueden cambiar o añadir desde el panel de administración y se sirven en WebP para cargar más rápido. El fondo del sitio vive en una capa fija propia con `transform: translateZ(0)` y `100lvh` en lugar de `background-attachment: fixed`, para que el navegador móvil no lo repinte ni lo redimensione al hacer scroll.
 

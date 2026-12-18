@@ -55,12 +55,19 @@
           "name": "Fantasmitas",
           "price": 2,
           "currency": "USD",
-          "description": "Pareja de aretes amigurumi, tejidos a crochet. Adorables, ligeros y por encargo.",
+          "description": "Pareja de aretes amigurumi tejidos a crochet, en versión fantasma o naranja. Adorables, ligeros y por encargo.",
           "images": [
-            "assets/aretes-fantasmas-1.webp"
+            "assets/aretes-fantasmas-1.webp",
+            "assets/aretes-fantasmas-2.webp",
+            "assets/aretes-fantasmas-3.webp"
           ],
           "badge": "Para regalar",
-          "category": "accesorios"
+          "category": "accesorios",
+          "imageAlts": [
+            "Aretes fantasmitas blancos tejidos a crochet",
+            "Aretes tejidos a crochet en color naranja",
+            "Aretes tejidos a crochet con forma de fantasmita naranja y blanco"
+          ]
         }
       ]
     },
@@ -84,6 +91,50 @@
           ],
           "badge": "Hecho por encargo",
           "category": "regalos"
+        }
+      ]
+    },
+    {
+      "id": "bandanas",
+      "name": "Bandanas",
+      "products": [
+        {
+          "id": "bandana",
+          "name": "Bandanas",
+          "price": 3,
+          "currency": "USD",
+          "description": "Bandana tejida a crochet en rosa, verde y gris. Ligera y ajustable con cintas, ideal para el sol o como accesorio. Se hace por encargo.",
+          "images": [
+            "assets/bandana-1.webp",
+            "assets/bandana-2.webp"
+          ],
+          "imageAlts": [
+            "Bandana tejida a mano en rosa, verde y gris sobre fondo rojo",
+            "Detalle del tejido y borde de la bandana"
+          ],
+          "badge": "Nuevo",
+          "category": "accesorios"
+        }
+      ]
+    },
+    {
+      "id": "organizadores",
+      "name": "Organizadores",
+      "products": [
+        {
+          "id": "organizador-aretes",
+          "name": "Organizador de aretes",
+          "price": 6,
+          "currency": "USD",
+          "description": "Organizador de pared tejido a crochet para colgar aretes, collares y accesorios. Se hace por encargo.",
+          "images": [
+            "assets/organizador-aretes-1.webp"
+          ],
+          "imageAlts": [
+            "Organizador de pared tejido en rosa con aretes y accesorios colgados"
+          ],
+          "badge": "Nuevo",
+          "category": "accesorios"
         }
       ]
     }
