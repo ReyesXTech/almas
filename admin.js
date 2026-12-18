@@ -249,15 +249,11 @@ function renderCategoryList() {
   list.innerHTML = cats
     .map((category, index) => {
       const count = (category.products || []).length;
-      const disclaimer = category.disclaimer
-        ? `<small>Aviso: ${esc(category.disclaimer)}</small>`
-        : `<small>Sin aviso</small>`;
       return `
       <div class="category-row" data-id="${esc(category.id)}">
         <div class="info">
           <strong>${esc(category.name || category.id)}</strong>
           <small>${count} ${count === 1 ? "producto" : "productos"} · id: ${esc(category.id)}</small>
-          ${disclaimer}
         </div>
         <div class="actions">
           <button class="icon-btn" type="button" data-action="category-up" title="Subir categoría" aria-label="Subir categoría"${index === 0 ? " disabled" : ""}>▲</button>
@@ -290,10 +286,6 @@ function openCategoryEditor(categoryId) {
         <label>Nombre visible</label>
         <input type="text" data-field="name" value="${esc(category.name || "")}">
       </div>
-      <div>
-        <label>Aviso (opcional)</label>
-        <input type="text" data-field="disclaimer" value="${esc(category.disclaimer || "")}">
-      </div>
     </div>
     <div class="inline-actions">
       <button class="btn btn--primary btn--small" type="button" data-role="save">Guardar cambios</button>
@@ -308,12 +300,11 @@ function openCategoryEditor(categoryId) {
     }
     if (button.dataset.role === "save") {
       const name = $('[data-field="name"]', editor).value.trim();
-      const disclaimer = $('[data-field="disclaimer"]', editor).value.trim();
       if (!name) return toast("El nombre de la categoría no puede estar vacío", true);
       try {
         await api(`/api/categories/${encodeURIComponent(category.id)}`, {
           method: "PUT",
-          body: { name, disclaimer },
+          body: { name },
         });
         toast("Categoría actualizada");
         await loadCatalog(category.id);
@@ -358,14 +349,13 @@ async function deleteCategory(categoryId, name) {
 async function addCategory() {
   const id = $("#new-cat-id").value.trim().toLowerCase();
   const name = $("#new-cat-name").value.trim();
-  const disclaimer = $("#new-cat-disclaimer").value.trim() || null;
   if (id && !/^[a-z0-9][a-z0-9-]*$/.test(id)) return toast("ID no válido: usa minúsculas, números y guiones", true);
   if (!name) return toast("Escribe el nombre de la categoría", true);
-  const body = { name, disclaimer };
+  const body = { name };
   if (id) body.id = id;
   try {
     const data = await api("/api/categories", { method: "POST", body });
-    ["new-cat-id", "new-cat-name", "new-cat-disclaimer"].forEach((field) => {
+    ["new-cat-id", "new-cat-name"].forEach((field) => {
       $(`#${field}`).value = "";
     });
     toast("Categoría creada");

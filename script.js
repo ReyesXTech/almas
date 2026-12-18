@@ -567,9 +567,15 @@ function buildCarousel(product) {
       const customAlt = typeof alts[index] === "string" ? alts[index].trim() : "";
       const alt = customAlt || (slides.length > 1 ? `${name} — foto ${index + 1} de ${slides.length}` : name);
       const source = src ? resolveMedia(src) : PHOTO_PLACEHOLDER;
+      const active = index === 0;
+      const zoomLabel = multiple
+        ? `Ampliar foto ${index + 1} de ${slides.length} de ${name}`
+        : `Ampliar foto de ${name}`;
       return `
-          <div class="product-carousel__slide">
-            <img src="${esc(source)}" alt="${esc(alt)}" loading="lazy" decoding="async" width="800" height="1000"${src ? ' data-fallback="1"' : ""}>
+          <div class="product-carousel__slide"${active ? "" : ' aria-hidden="true"'}>
+            <button class="product-carousel__zoom" type="button" data-slide-index="${index}" tabindex="${active ? "0" : "-1"}" aria-label="${esc(zoomLabel)}">
+              <img src="${esc(source)}" alt="${esc(alt)}" loading="lazy" decoding="async" width="800" height="1000"${src ? ' data-fallback="1"' : ""}>
+            </button>
           </div>`;
     })
     .join("");
@@ -655,9 +661,6 @@ function renderCatalog(data) {
     const products = Array.isArray(category.products) ? category.products : [];
     products.forEach((product) => allProducts.push(product));
     const cards = products.map((product) => buildProductCard(product)).join("");
-    const disclaimer = category.disclaimer
-      ? `<p class="category-disclaimer">${esc(category.disclaimer)}</p>`
-      : "";
     const categoryId = String(category.id || `categoria-${categoryIndex + 1}`).replace(/[^a-z0-9-]/gi, "-");
     const headingId = `categoria-${categoryId}-titulo`;
     return `
@@ -665,7 +668,6 @@ function renderCatalog(data) {
         <div class="category-head">
           <h3 class="category-title" id="${esc(headingId)}">${esc(category.name || category.id || "Colección")}</h3>
         </div>
-        ${disclaimer}
         <div class="product-grid">${
           cards || `<p class="category-empty">Pronto añadiremos piezas a esta sección.</p>`
         }</div>
@@ -678,17 +680,205 @@ function renderCatalog(data) {
   refreshReveal(container);
 }
 
+/* ---------- Visor de fotos ampliadas (lightbox) ---------- */
+const LIGHTBOX_FADE_MS = 220;
+const lightbox = {
+  root: null,
+  img: null,
+  caption: null,
+  captionText: null,
+  counter: null,
+  prev: null,
+  next: null,
+  close: null,
+  items: [],
+  index: 0,
+  onIndexChange: null,
+  returnFocus: null,
+  closeTimer: null,
+};
+
+function isLightboxOpen() {
+  return Boolean(lightbox.root && !lightbox.root.hidden);
+}
+
+function setupLightbox() {
+  if (lightbox.root) return;
+  const root = document.createElement("div");
+  root.className = "lightbox";
+  root.id = "photo-lightbox";
+  root.setAttribute("role", "dialog");
+  root.setAttribute("aria-modal", "true");
+  root.setAttribute("aria-label", "Visor de fotos de productos");
+  root.hidden = true;
+  root.innerHTML = `
+    <button class="lightbox__close" type="button" aria-label="Cerrar visor">×</button>
+    <button class="lightbox__nav lightbox__nav--prev" type="button" aria-label="Foto anterior">‹</button>
+    <figure class="lightbox__figure">
+      <img class="lightbox__img" alt="" decoding="async">
+      <figcaption class="lightbox__caption">
+        <span class="lightbox__caption-text"></span>
+        <span class="lightbox__counter"></span>
+      </figcaption>
+    </figure>
+    <button class="lightbox__nav lightbox__nav--next" type="button" aria-label="Foto siguiente">›</button>`;
+  document.body.appendChild(root);
+
+  lightbox.root = root;
+  lightbox.img = $(".lightbox__img", root);
+  lightbox.caption = $(".lightbox__caption", root);
+  lightbox.captionText = $(".lightbox__caption-text", root);
+  lightbox.counter = $(".lightbox__counter", root);
+  lightbox.prev = $(".lightbox__nav--prev", root);
+  lightbox.next = $(".lightbox__nav--next", root);
+  lightbox.close = $(".lightbox__close", root);
+
+  lightbox.close.addEventListener("click", closeLightbox);
+  lightbox.prev.addEventListener("click", () => navigateLightbox(-1));
+  lightbox.next.addEventListener("click", () => navigateLightbox(1));
+  root.addEventListener("click", (event) => {
+    if (event.target === root) closeLightbox();
+  });
+
+  let startX = 0;
+  let startY = 0;
+  root.addEventListener(
+    "touchstart",
+    (event) => {
+      if (!event.touches.length) return;
+      startX = event.touches[0].clientX;
+      startY = event.touches[0].clientY;
+    },
+    { passive: true }
+  );
+  root.addEventListener(
+    "touchend",
+    (event) => {
+      if (lightbox.items.length <= 1 || !event.changedTouches.length) return;
+      const dx = event.changedTouches[0].clientX - startX;
+      const dy = event.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+        navigateLightbox(dx < 0 ? 1 : -1);
+      }
+    },
+    { passive: true }
+  );
+
+  document.addEventListener("keydown", (event) => {
+    if (!isLightboxOpen()) return;
+    if (event.key === "Escape") {
+      event.preventDefault();
+      closeLightbox();
+    } else if (event.key === "ArrowLeft") {
+      event.preventDefault();
+      navigateLightbox(-1);
+    } else if (event.key === "ArrowRight") {
+      event.preventDefault();
+      navigateLightbox(1);
+    } else if (event.key === "Tab") {
+      const focusable = $$("button:not([hidden]):not([disabled])", root);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+  });
+}
+
+function renderLightbox() {
+  const items = lightbox.items;
+  const item = items[lightbox.index];
+  if (!item) return;
+  const multiple = items.length > 1;
+  lightbox.img.src = item.src;
+  lightbox.img.alt = item.alt || "";
+  lightbox.captionText.textContent = item.alt || "";
+  lightbox.counter.textContent = multiple ? `${lightbox.index + 1} / ${items.length}` : "";
+  lightbox.counter.hidden = !multiple;
+  lightbox.prev.hidden = !multiple;
+  lightbox.next.hidden = !multiple;
+  lightbox.caption.hidden = !item.alt && !multiple;
+
+  if (multiple) {
+    [1, -1].forEach((delta) => {
+      const neighbor = items[(lightbox.index + delta + items.length) % items.length];
+      if (neighbor && neighbor.src && !neighbor.src.startsWith("data:")) {
+        const preload = new Image();
+        preload.src = neighbor.src;
+      }
+    });
+  }
+}
+
+function openLightbox(items, startIndex, options = {}) {
+  if (!Array.isArray(items) || !items.length) return;
+  setupLightbox();
+  clearTimeout(lightbox.closeTimer);
+  lightbox.items = items;
+  lightbox.index = ((startIndex % items.length) + items.length) % items.length;
+  lightbox.onIndexChange = typeof options.onIndexChange === "function" ? options.onIndexChange : null;
+  lightbox.returnFocus = options.trigger || document.activeElement;
+  renderLightbox();
+  lightbox.root.hidden = false;
+  lightbox.root.classList.remove("is-open");
+  document.body.classList.add("lightbox-open");
+  requestAnimationFrame(() => {
+    if (!lightbox.root.hidden) lightbox.root.classList.add("is-open");
+  });
+  lightbox.close.focus({ preventScroll: true });
+}
+
+function navigateLightbox(delta) {
+  if (!isLightboxOpen() || lightbox.items.length <= 1) return;
+  lightbox.index = (lightbox.index + delta + lightbox.items.length) % lightbox.items.length;
+  renderLightbox();
+  if (lightbox.onIndexChange) lightbox.onIndexChange(lightbox.index);
+}
+
+function closeLightbox() {
+  if (!lightbox.root || lightbox.root.hidden) return;
+  lightbox.root.classList.remove("is-open");
+  document.body.classList.remove("lightbox-open");
+  const trigger = lightbox.returnFocus;
+  lightbox.returnFocus = null;
+  lightbox.onIndexChange = null;
+  clearTimeout(lightbox.closeTimer);
+  lightbox.closeTimer = setTimeout(() => {
+    lightbox.root.hidden = true;
+  }, LIGHTBOX_FADE_MS);
+  if (trigger && typeof trigger.focus === "function" && document.contains(trigger)) {
+    trigger.focus({ preventScroll: true });
+  }
+}
+
+/* ---------- Carruseles de fotos ---------- */
+const AUTOPLAY_MS = 4200;
+
 function bindCarousel(card) {
   const carousel = card.querySelector(".product-carousel");
   if (!carousel) return;
   const total = parseInt(carousel.dataset.total, 10) || 1;
-  if (total <= 1) return;
-
   const track = carousel.querySelector(".product-carousel__track");
+  if (!track) return;
   const prev = carousel.querySelector(".product-carousel__btn--prev");
   const next = carousel.querySelector(".product-carousel__btn--next");
   const dots = Array.from(carousel.querySelectorAll(".product-carousel__dot"));
+  const zoomButtons = Array.from(carousel.querySelectorAll(".product-carousel__zoom"));
+  const slides = Array.from(carousel.querySelectorAll(".product-carousel__slide"));
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let index = 0;
+  let userStopped = false;
+  let inView = !("IntersectionObserver" in window);
+  let hovered = false;
+  let focused = false;
+  let timer = null;
+  let ignoreClickUntil = 0;
 
   const go = (target) => {
     index = (target + total) % total;
@@ -698,12 +888,102 @@ function bindCarousel(card) {
       if (i === index) dot.setAttribute("aria-current", "true");
       else dot.removeAttribute("aria-current");
     });
+    zoomButtons.forEach((button, i) => {
+      button.tabIndex = i === index ? 0 : -1;
+    });
+    slides.forEach((slide, i) => {
+      if (i === index) slide.removeAttribute("aria-hidden");
+      else slide.setAttribute("aria-hidden", "true");
+    });
     carousel.dataset.index = String(index);
   };
 
-  if (prev) prev.addEventListener("click", () => go(index - 1));
-  if (next) next.addEventListener("click", () => go(index + 1));
-  dots.forEach((dot, i) => dot.addEventListener("click", () => go(i)));
+  const clearTimer = () => {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  };
+
+  const canAutoplay = () =>
+    total > 1 &&
+    !userStopped &&
+    inView &&
+    !hovered &&
+    !focused &&
+    !document.hidden &&
+    !reducedMotion.matches &&
+    !isLightboxOpen();
+
+  const schedule = () => {
+    clearTimer();
+    if (!canAutoplay()) return;
+    timer = window.setTimeout(() => {
+      timer = null;
+      if (!canAutoplay()) return;
+      go(index + 1);
+      schedule();
+    }, AUTOPLAY_MS);
+  };
+
+  const stopAutoplay = () => {
+    userStopped = true;
+    clearTimer();
+  };
+
+  const step = (delta) => {
+    stopAutoplay();
+    go(index + delta);
+  };
+
+  if (prev) prev.addEventListener("click", () => step(-1));
+  if (next) next.addEventListener("click", () => step(1));
+  dots.forEach((dot, i) =>
+    dot.addEventListener("click", () => {
+      stopAutoplay();
+      go(i);
+    })
+  );
+
+  zoomButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      if (Date.now() < ignoreClickUntil) return;
+      const slideIndex = parseInt(button.dataset.slideIndex, 10) || 0;
+      stopAutoplay();
+      go(slideIndex);
+      const items = slides.map((slide) => {
+        const img = slide.querySelector("img");
+        return {
+          src: img ? img.getAttribute("src") || img.src : "",
+          alt: img ? img.alt || "" : "",
+        };
+      });
+      openLightbox(items, slideIndex, {
+        trigger: button,
+        onIndexChange: (nextIndex) => go(nextIndex),
+      });
+    });
+  });
+
+  // Pausar mientras el puntero o el foco están sobre el anuncio para que
+  // la foto no cambie justo antes de pulsarla.
+  carousel.addEventListener("mouseenter", () => {
+    hovered = true;
+    clearTimer();
+  });
+  carousel.addEventListener("mouseleave", () => {
+    hovered = false;
+    schedule();
+  });
+  carousel.addEventListener("focusin", () => {
+    focused = true;
+    clearTimer();
+  });
+  carousel.addEventListener("focusout", (event) => {
+    if (event.relatedTarget && carousel.contains(event.relatedTarget)) return;
+    focused = false;
+    schedule();
+  });
 
   let startX = 0;
   let startY = 0;
@@ -720,7 +1000,10 @@ function bindCarousel(card) {
     (event) => {
       const dx = event.changedTouches[0].clientX - startX;
       const dy = event.changedTouches[0].clientY - startY;
-      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) go(index + (dx < 0 ? 1 : -1));
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        ignoreClickUntil = Date.now() + 400;
+        step(dx < 0 ? 1 : -1);
+      }
     },
     { passive: true }
   );
@@ -728,14 +1011,37 @@ function bindCarousel(card) {
   carousel.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft") {
       event.preventDefault();
-      go(index - 1);
+      step(-1);
     } else if (event.key === "ArrowRight") {
       event.preventDefault();
-      go(index + 1);
+      step(1);
     }
   });
 
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          inView = entry.isIntersecting && entry.intersectionRatio >= 0.45;
+          if (inView) schedule();
+          else clearTimer();
+        });
+      },
+      { threshold: [0, 0.45, 0.75] }
+    );
+    observer.observe(carousel);
+  }
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) clearTimer();
+    else schedule();
+  });
+  if (typeof reducedMotion.addEventListener === "function") {
+    reducedMotion.addEventListener("change", schedule);
+  }
+
   go(0);
+  schedule();
 }
 
 // Si una foto no existe (por ejemplo un producto aún sin subir), muestra
@@ -888,6 +1194,7 @@ function init() {
     if (frame) frame.classList.add("is-revealed");
   }
   setupActiveNav();
+  setupLightbox();
   setupCatalog();
   setupProductButtons();
   setupForm();
