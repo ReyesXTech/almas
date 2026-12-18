@@ -1,9 +1,11 @@
-"""Alma's API — backend FastAPI del monorepo.
+"""Alma's API — backend FastAPI con SQLite.
 
 Sirve el sitio estático (index.html, styles.css, script.js, admin.html y
-assets/) y expone una pequeña API para gestionar el catálogo de productos y
-la configuración de contacto. Los datos viven en archivos JSON junto a este
-archivo; no hace falta base de datos.
+assets/) y expone la API que usa el panel de administración para gestionar
+categorías, productos, fotos y datos de contacto. Los datos viven en SQLite
+(`backend/almas.db`, configurable con ALMAS_DB_FILE) y tras cada cambio se
+reescriben `catalog.json` y `config.public.json` en la raíz como respaldo
+estático para GitHub Pages.
 
 Ejecutar desde la raíz del repositorio:
     uvicorn backend.main:app --reload --port 8000
@@ -14,6 +16,7 @@ o desde la carpeta backend/:
 Variables de entorno opcionales:
     ALMAS_ADMIN_TOKEN     Token del panel de administración (tiene prioridad
                           sobre adminToken en config.json).
+    ALMAS_DB_FILE         Ruta alternativa del archivo SQLite.
     ALMAS_CORS_ORIGINS    Orígenes permitidos separados por comas
                           (por defecto "*", útil si el frontend vive en
                           GitHub Pages y la API en otro dominio).
@@ -26,7 +29,6 @@ import json
 import os
 import re
 import secrets
-import threading
 import uuid
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -39,13 +41,17 @@ from fastapi.staticfiles import StaticFiles
 from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+try:
+    import backend.database as db
+    from backend.database import Conflict, InvalidInput, NotFound
+except ImportError:  # Ejecutando desde dentro de backend/
+    import database as db
+    from database import Conflict, InvalidInput, NotFound
+
 BASE_DIR = Path(__file__).resolve().parent
 ROOT_DIR = BASE_DIR.parent
 CONFIG_FILE = BASE_DIR / "config.json"
 CONFIG_EXAMPLE = BASE_DIR / "config.example.json"
-CONFIG_PUBLIC = ROOT_DIR / "config.public.json"
-PRODUCTS_FILE = BASE_DIR / "products.json"
-CATALOG_STATIC = ROOT_DIR / "catalog.json"
 ASSETS_DIR = ROOT_DIR / "assets"
 UPLOAD_DIR = ASSETS_DIR / "uploads"
 UPLOAD_URL_PREFIX = "assets/uploads/"
@@ -57,11 +63,9 @@ WEBP_QUALITY = 80
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,59}$")
 IMAGE_PATH_RE = re.compile(r"^assets/[A-Za-z0-9._/-]+$")
 
-_LOCK = threading.RLock()
-
 
 # --------------------------------------------------------------------------
-# Archivos JSON
+# Configuración local (solo token de administrador)
 # --------------------------------------------------------------------------
 def read_json(path: Path) -> dict:
     with path.open("r", encoding="utf-8") as f:
@@ -69,8 +73,7 @@ def read_json(path: Path) -> dict:
 
 
 def write_json(path: Path, data: dict) -> None:
-    """Escritura atómica para no dejar archivos a medias si algo falla."""
-    tmp = path.with_name(path.name + ".tmp")
+    tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
     with tmp.open("w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
         f.write("\n")
@@ -81,27 +84,6 @@ def ensure_config() -> dict:
     if not CONFIG_FILE.exists():
         write_json(CONFIG_FILE, read_json(CONFIG_EXAMPLE))
     return read_json(CONFIG_FILE)
-
-
-def public_config(config: dict) -> dict:
-    return {k: v for k, v in config.items() if k != "adminToken"}
-
-
-def write_config(config: dict) -> None:
-    write_json(CONFIG_FILE, config)
-    # Copia pública sin token: la usa el frontend cuando se sirve estático
-    # (por ejemplo en GitHub Pages, donde no hay backend).
-    write_json(CONFIG_PUBLIC, public_config(config))
-
-
-def read_products() -> dict:
-    return read_json(PRODUCTS_FILE)
-
-
-def write_products(data: dict) -> None:
-    write_json(PRODUCTS_FILE, data)
-    # Copia estática que consume la web cuando no hay API disponible.
-    write_json(CATALOG_STATIC, data)
 
 
 def admin_token() -> str:
@@ -120,14 +102,16 @@ async def require_admin(authorization: Optional[str] = Header(default=None)) -> 
         raise HTTPException(status_code=403, detail="Token inválido")
 
 
-# --------------------------------------------------------------------------
-# Validadores
-# --------------------------------------------------------------------------
-def validate_image_path(value: str) -> str:
-    value = value.strip()
-    if ".." in value or not (IMAGE_PATH_RE.match(value) or re.match(r"^https?://\S+$", value)):
-        raise ValueError("Ruta de imagen no válida (usa assets/... o una URL http/https)")
-    return value
+def sync_config_file(settings: dict) -> None:
+    """Mantiene los datos de contacto en config.json sin tocar el token."""
+    config = ensure_config()
+    changed = False
+    for key in db.SETTING_KEYS:
+        if key in settings and config.get(key) != settings[key]:
+            config[key] = settings[key]
+            changed = True
+    if changed:
+        write_json(CONFIG_FILE, config)
 
 
 @asynccontextmanager
@@ -135,10 +119,7 @@ async def lifespan(_app: FastAPI):
     ensure_config()
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
-    if not CATALOG_STATIC.exists() and PRODUCTS_FILE.exists():
-        write_json(CATALOG_STATIC, read_products())
-    if not CONFIG_PUBLIC.exists() and CONFIG_FILE.exists():
-        write_json(CONFIG_PUBLIC, public_config(ensure_config()))
+    db.init_db()
     if not os.environ.get("ALMAS_ADMIN_TOKEN") and ensure_config().get("adminToken") == PLACEHOLDER_TOKEN:
         print(
             "[Alma's] Aviso: adminToken sigue con el valor de ejemplo. "
@@ -150,7 +131,7 @@ async def lifespan(_app: FastAPI):
 origins_env = os.environ.get("ALMAS_CORS_ORIGINS", "*").strip()
 ALLOW_ORIGINS = ["*"] if origins_env == "*" else [o.strip() for o in origins_env.split(",") if o.strip()]
 
-app = FastAPI(title="Alma's API", version="1.0.0", lifespan=lifespan)
+app = FastAPI(title="Alma's API", version="2.0.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -159,6 +140,43 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+# --------------------------------------------------------------------------
+# Manejo de errores de la capa de datos
+# --------------------------------------------------------------------------
+@app.exception_handler(NotFound)
+async def _not_found(_request, exc: NotFound):
+    return JSONResponse({"detail": str(exc)}, status_code=404)
+
+
+@app.exception_handler(Conflict)
+async def _conflict(_request, exc: Conflict):
+    return JSONResponse({"detail": str(exc)}, status_code=409)
+
+
+@app.exception_handler(InvalidInput)
+async def _invalid(_request, exc: InvalidInput):
+    return JSONResponse({"detail": str(exc)}, status_code=422)
+
+
+# --------------------------------------------------------------------------
+# Validadores
+# --------------------------------------------------------------------------
+def validate_image_path(value: str) -> str:
+    value = value.strip()
+    if ".." in value or not (IMAGE_PATH_RE.match(value) or re.match(r"^https?://\S+$", value)):
+        raise ValueError("Ruta de imagen no válida (usa assets/... o una URL http/https)")
+    return value
+
+
+def validate_id(value: Optional[str]) -> Optional[str]:
+    if value is None or not str(value).strip():
+        return None
+    value = str(value).strip().lower()
+    if not ID_RE.match(value):
+        raise ValueError("El id solo admite minúsculas, números y guiones")
+    return value
 
 
 # --------------------------------------------------------------------------
@@ -201,6 +219,7 @@ class ProductFields(BaseModel):
     currency: str = Field(default="USD", min_length=3, max_length=3)
     description: str = Field(default="", max_length=800)
     images: list[str] = Field(default_factory=list, max_length=20)
+    imageAlts: list[str] = Field(default_factory=list, max_length=20)
     badge: Optional[str] = Field(default=None, max_length=40)
     category: str = Field(default="prendas", min_length=1, max_length=40)
 
@@ -217,6 +236,11 @@ class ProductFields(BaseModel):
     def _images(cls, values: list[str]) -> list[str]:
         return [validate_image_path(value) for value in values]
 
+    @field_validator("imageAlts")
+    @classmethod
+    def _image_alts(cls, values: list[str]) -> list[str]:
+        return [value.strip()[:180] for value in values]
+
     @field_validator("badge")
     @classmethod
     def _badge(cls, value: Optional[str]) -> Optional[str]:
@@ -227,15 +251,12 @@ class ProductFields(BaseModel):
 
 
 class NewProduct(ProductFields):
-    id: str = Field(min_length=1, max_length=60)
+    id: Optional[str] = Field(default=None, max_length=60)
 
     @field_validator("id")
     @classmethod
-    def _id(cls, value: str) -> str:
-        value = value.lower()
-        if not ID_RE.match(value):
-            raise ValueError("El id solo admite minúsculas, números y guiones")
-        return value
+    def _id(cls, value: Optional[str]) -> Optional[str]:
+        return validate_id(value)
 
 
 class ProductUpdate(BaseModel):
@@ -246,6 +267,7 @@ class ProductUpdate(BaseModel):
     currency: Optional[str] = Field(default=None, min_length=3, max_length=3)
     description: Optional[str] = Field(default=None, max_length=800)
     images: Optional[list[str]] = Field(default=None, max_length=20)
+    imageAlts: Optional[list[str]] = Field(default=None, max_length=20)
     badge: Optional[str] = Field(default=None, max_length=40)
     category: Optional[str] = Field(default=None, min_length=1, max_length=40)
 
@@ -266,6 +288,13 @@ class ProductUpdate(BaseModel):
             return None
         return [validate_image_path(value) for value in values]
 
+    @field_validator("imageAlts")
+    @classmethod
+    def _image_alts(cls, values: Optional[list[str]]) -> Optional[list[str]]:
+        if values is None:
+            return None
+        return [value.strip()[:180] for value in values]
+
     @field_validator("badge")
     @classmethod
     def _badge(cls, value: Optional[str]) -> Optional[str]:
@@ -278,17 +307,14 @@ class ProductUpdate(BaseModel):
 class NewCategory(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    id: str = Field(min_length=1, max_length=60)
+    id: Optional[str] = Field(default=None, max_length=60)
     name: str = Field(min_length=1, max_length=80)
     disclaimer: Optional[str] = Field(default=None, max_length=300)
 
     @field_validator("id")
     @classmethod
-    def _id(cls, value: str) -> str:
-        value = value.lower()
-        if not ID_RE.match(value):
-            raise ValueError("El id solo admite minúsculas, números y guiones")
-        return value
+    def _id(cls, value: Optional[str]) -> Optional[str]:
+        return validate_id(value)
 
     @field_validator("disclaimer")
     @classmethod
@@ -299,24 +325,23 @@ class NewCategory(BaseModel):
         return value or None
 
 
-def clean_price(value: float) -> float | int:
-    """Guarda 14 en vez de 14.0 cuando el precio es entero."""
-    number = float(value)
-    return int(number) if number.is_integer() else number
+class CategoryUpdate(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: Optional[str] = Field(default=None, min_length=1, max_length=80)
+    disclaimer: Optional[str] = Field(default=None, max_length=300)
+
+    @field_validator("disclaimer")
+    @classmethod
+    def _disclaimer(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        value = value.strip()
+        return value or None
 
 
-def find_category(data: dict, category_id: str) -> dict:
-    for cat in data.get("categories", []):
-        if cat.get("id") == category_id:
-            return cat
-    raise HTTPException(status_code=404, detail="Categoría no encontrada")
-
-
-def find_product(category: dict, product_id: str) -> dict:
-    for product in category.get("products", []):
-        if product.get("id") == product_id:
-            return product
-    raise HTTPException(status_code=404, detail="Producto no encontrado")
+class ReorderPayload(BaseModel):
+    ids: list[str] = Field(min_length=0, max_length=500)
 
 
 # --------------------------------------------------------------------------
@@ -324,24 +349,20 @@ def find_product(category: dict, product_id: str) -> dict:
 # --------------------------------------------------------------------------
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok"}
+    return {"status": "ok", "storage": "sqlite"}
 
 
 @app.get("/api/config")
 def get_config() -> dict:
-    return public_config(ensure_config())
+    return db.get_settings()
 
 
 @app.put("/api/config", dependencies=[Depends(require_admin)])
 def update_config(data: ConfigUpdate) -> dict:
-    with _LOCK:
-        config = ensure_config()
-        for key, value in data.model_dump(exclude_unset=True).items():
-            if value is None:
-                continue
-            config[key] = value
-        write_config(config)
-        return {"ok": True, "config": public_config(config)}
+    updates = {key: value for key, value in data.model_dump(exclude_unset=True).items() if value is not None}
+    settings = db.update_settings(updates)
+    sync_config_file(settings)
+    return {"ok": True, "config": settings}
 
 
 @app.get("/api/admin/verify", dependencies=[Depends(require_admin)])
@@ -350,75 +371,75 @@ def verify_admin() -> dict:
 
 
 # --------------------------------------------------------------------------
-# Productos
+# Catálogo (lectura pública)
 # --------------------------------------------------------------------------
 @app.get("/api/products")
 def get_products() -> dict:
-    return read_products()
+    return db.get_catalog()
 
 
 @app.get("/api/products/{category_id}")
 def get_category(category_id: str) -> dict:
-    return find_category(read_products(), category_id)
+    return db.get_category(category_id)
+
+
+# --------------------------------------------------------------------------
+# Categorías (administración)
+# --------------------------------------------------------------------------
+@app.put("/api/categories/order", dependencies=[Depends(require_admin)])
+def reorder_categories(data: ReorderPayload) -> dict:
+    return {"ok": True, "catalog": db.reorder_categories(data.ids)}
+
+
+@app.post("/api/categories", dependencies=[Depends(require_admin)])
+def create_category(data: NewCategory) -> dict:
+    category = db.create_category(data.name, data.disclaimer, data.id)
+    return {"ok": True, "category": category}
+
+
+@app.put("/api/categories/{category_id}", dependencies=[Depends(require_admin)])
+def update_category(category_id: str, data: CategoryUpdate) -> dict:
+    updates = data.model_dump(exclude_unset=True)
+    if "name" in updates and updates["name"] is None:
+        raise HTTPException(status_code=422, detail="El nombre no puede ser null")
+    category = db.update_category(category_id, updates)
+    return {"ok": True, "category": category}
+
+
+@app.delete("/api/categories/{category_id}", dependencies=[Depends(require_admin)])
+def delete_category(category_id: str) -> dict:
+    result = db.delete_category(category_id)
+    return {"ok": True, **result}
+
+
+# --------------------------------------------------------------------------
+# Productos (administración)
+# --------------------------------------------------------------------------
+@app.put("/api/products/{category_id}/order", dependencies=[Depends(require_admin)])
+def reorder_products(category_id: str, data: ReorderPayload) -> dict:
+    category = db.reorder_products(category_id, data.ids)
+    return {"ok": True, "category": category}
 
 
 @app.post("/api/products/{category_id}", dependencies=[Depends(require_admin)])
 def create_product(category_id: str, data: NewProduct) -> dict:
-    with _LOCK:
-        products_data = read_products()
-        category = find_category(products_data, category_id)
-        if any(p.get("id") == data.id for p in category.get("products", [])):
-            raise HTTPException(status_code=409, detail="Ya existe un producto con ese id")
-        product = data.model_dump()
-        product["price"] = clean_price(product["price"])
-        category.setdefault("products", []).append(product)
-        write_products(products_data)
-        return {"ok": True, "product": product}
+    product = db.create_product(category_id, data.model_dump())
+    return {"ok": True, "product": product}
 
 
 @app.put("/api/products/{category_id}/{product_id}", dependencies=[Depends(require_admin)])
 def update_product(category_id: str, product_id: str, data: ProductUpdate) -> dict:
     updates = data.model_dump(exclude_unset=True)
-    # "badge" puede vaciarse con null o con cadena vacía; el resto no admite null.
     for key, value in updates.items():
-        if value is None and key != "badge":
+        if value is None and key not in ("badge", "imageAlts"):
             raise HTTPException(status_code=422, detail=f"El campo '{key}' no puede ser null")
-    with _LOCK:
-        products_data = read_products()
-        category = find_category(products_data, category_id)
-        product = find_product(category, product_id)
-        product.update(updates)
-        if "price" in updates:
-            product["price"] = clean_price(product["price"])
-        write_products(products_data)
-        return {"ok": True, "product": product}
+    product = db.update_product(category_id, product_id, updates)
+    return {"ok": True, "product": product}
 
 
 @app.delete("/api/products/{category_id}/{product_id}", dependencies=[Depends(require_admin)])
 def delete_product(category_id: str, product_id: str) -> dict:
-    with _LOCK:
-        products_data = read_products()
-        category = find_category(products_data, category_id)
-        before = len(category.get("products", []))
-        category["products"] = [p for p in category.get("products", []) if p.get("id") != product_id]
-        if len(category["products"]) == before:
-            raise HTTPException(status_code=404, detail="Producto no encontrado")
-        write_products(products_data)
-        return {"ok": True}
-
-
-@app.post("/api/categories", dependencies=[Depends(require_admin)])
-def create_category(data: NewCategory) -> dict:
-    with _LOCK:
-        products_data = read_products()
-        if any(cat.get("id") == data.id for cat in products_data.get("categories", [])):
-            raise HTTPException(status_code=409, detail="Ya existe una categoría con ese id")
-        category = {"id": data.id, "name": data.name, "products": []}
-        if data.disclaimer:
-            category = {"id": data.id, "name": data.name, "disclaimer": data.disclaimer, "products": []}
-        products_data.setdefault("categories", []).append(category)
-        write_products(products_data)
-        return {"ok": True, "category": category}
+    return db.delete_product(category_id, product_id)
 
 
 # --------------------------------------------------------------------------
@@ -465,7 +486,14 @@ async def upload_image(file: UploadFile = File(...)) -> dict:
 async def block_internal_paths(request, call_next):
     path = request.url.path
     parts = [part for part in path.split("/") if part]
-    if path == "/backend" or path.startswith("/backend/") or any(part.startswith(".") for part in parts):
+    if (
+        path == "/backend"
+        or path.startswith("/backend/")
+        or any(part.startswith(".") for part in parts)
+        or path.endswith(".db")
+        or path.endswith(".db-wal")
+        or path.endswith(".db-shm")
+    ):
         return JSONResponse({"detail": "Not Found"}, status_code=404)
     return await call_next(request)
 

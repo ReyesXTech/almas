@@ -507,6 +507,10 @@ html.js [data-knit-reveal].is-revealed .knit-image {
   height: 34px;
   opacity: 0.85;
 }
+.yarn-divider--inner {
+  width: min(100%, 38rem);
+  padding-block: 0.2rem clamp(1.6rem, 4vw, 2.6rem);
+}
 
 /* ---------- Secciones ---------- */
 .section { padding-block: clamp(4rem, 8vw, 7rem); }
@@ -525,7 +529,7 @@ html.js [data-knit-reveal].is-revealed .knit-image {
 .section-head--center p:not(.eyebrow) { margin-inline: auto; }
 
 /* ---------- Categorías y carruseles ---------- */
-.category-block { margin-bottom: clamp(2.4rem, 5vw, 3.6rem); }
+.category-block { margin-bottom: clamp(1.2rem, 3vw, 2rem); }
 .category-block:last-child { margin-bottom: 0; }
 .category-head {
   display: flex;

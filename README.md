@@ -2,22 +2,21 @@
 
 **Live site:** <https://reyesxtech.github.io/almas/>
 
-Monorepo for **Alma's**, a handmade knitwear studio in Havana, Cuba: a dependency-free static storefront (HTML/CSS/vanilla JS) plus a small **FastAPI** backend with an admin panel to manage products, photos and contact details. The page content is in Spanish because it targets local customers.
+Monorepo for **Alma's**, a handmade knitwear studio in Havana, Cuba: a dependency-free static storefront (HTML/CSS/vanilla JS) plus a small **FastAPI + SQLite** backend with a separate admin panel to manage categories, products, photos and contact details. The page content is in Spanish because it targets local customers.
 
 ## English overview
 
 - **Purpose:** showcase hand-knitted tops, blouses, ponchos, earrings and amigurumi made to order, and route orders to WhatsApp.
-- **Stack:** HTML5, modern CSS and vanilla JavaScript for the storefront; FastAPI + Uvicorn + Pillow (JSON file storage, no database) for the API and admin panel.
-- **Features:** responsive layout, product categories with photo carousels, scroll-reveal animations, stitch-by-stitch knit animation for the brand poster, FAQ accordion, order form that pre-fills a WhatsApp message, self-hosted fonts, sunset page background, and technical SEO (canonical, hreflang, Open Graph, Twitter Card, JSON-LD for `Store`, `ItemList` and `FAQPage`, `robots.txt`, `sitemap.xml`, `site.webmanifest`).
-- **Backend / admin:** JSON CRUD for categories and products, image upload (auto-converted to optimised WebP with Pillow), contact config editing, token-protected (`adminToken` in `backend/config.json` or `ALMAS_ADMIN_TOKEN` env var).
-- **Static fallback:** when no API is reachable (e.g. GitHub Pages), the frontend loads `catalog.json` and `config.public.json`, which the backend keeps in sync on every change.
-- **Hosting:** GitHub Pages serves the static storefront from the `main` branch root; the FastAPI app can serve the whole site (`uvicorn backend.main:app`) or run on any Python host with `ALMAS_CORS_ORIGINS` / `window.ALMAS_API_BASE` configured.
+- **Stack:** HTML5, modern CSS and vanilla JavaScript for the storefront; FastAPI + Uvicorn + Pillow + SQLite for the API and admin panel.
+- **Features:** responsive layout, dynamic product categories (each one renders as its own storefront section with the same style and yarn divider), product carousels, scroll-reveal animations, stitch-by-stitch knit animation for the brand poster, FAQ accordion, order form that pre-fills a WhatsApp message, self-hosted fonts, sunset page background, and technical SEO (canonical, hreflang, Open Graph, Twitter Card, JSON-LD for `Store`, `ItemList` and `FAQPage`, `robots.txt`, `sitemap.xml`, `site.webmanifest`).
+- **Backend / admin:** SQLite database (`backend/almas.db`) with CRUD for categories, products, photos (including alt text and ordering), prices, contact config, image upload (auto-converted to optimised WebP with Pillow), and admin authentication. The admin UI is a separate `noindex` page (`admin.html`); the public storefront never asks visitors to log in.
+- **Static fallback:** after every change the backend also rewrites `catalog.json` and `config.public.json`, which the static storefront uses when no API is reachable (e.g. GitHub Pages).
+- **Hosting:** GitHub Pages serves the static storefront from the `main` branch root. GitHub Pages alone cannot run FastAPI or SQLite; the admin panel and live database need a Python host with a persistent disk. The FastAPI app can serve the whole site (`uvicorn backend.main:app`) or run on its own domain with `ALMAS_CORS_ORIGINS` / `window.ALMAS_API_BASE` configured.
 - **Project structure:**
   - `index.html`, `styles.css`, `script.js` — public storefront.
   - `admin.html`, `admin.js` — admin panel.
   - `catalog.json`, `config.public.json` — static snapshots used as fallback without a backend.
-  - `backend/` — `main.py` (FastAPI), `products.json`, `config.example.json`, `requirements.txt`. `backend/config.json` is local only (contains the admin token, gitignored).
-  - `assets/` — optimised WebP product photos, brand poster, sunset background, fonts and icons. Uploads go to `assets/uploads/` (gitignored).
+  - `backend/` — `main.py` (FastAPI), `database.py` (SQLite layer and static export), `products.json` (first-run seed), `config.example.json`, `requirements.txt`. `backend/config.json` is local only (contains the admin token, gitignored) and `backend/almas.db` is the SQLite database (also gitignored). Uploads go to `assets/uploads/` (gitignored).
 - **Brand assets:** the knitted sunset poster is `assets/almas-slogan.webp`. The hero keeps the sky static (`assets/almas-bg.webp`, the same photo without the logo) and knits only the sun and the word "Alma's" on top of it, using a silhouette mask (`assets/logo-shape.png`). The animation replays every time the poster re-enters the viewport or when the pointer hovers over it on desktop.
 - **Detailed guide:** the complete setup, admin, deployment and maintenance documentation is in Spanish below.
 
@@ -27,8 +26,8 @@ Monorepo for **Alma's**, a handmade knitwear studio in Havana, Cuba: a dependenc
 
 Monorepo con dos piezas:
 
-1. **Web pública estática** (`index.html`, `styles.css`, `script.js`): catálogo con carruseles de fotos, preguntas frecuentes, formulario que arma el mensaje de WhatsApp y SEO técnico.
-2. **Backend + panel** (`backend/main.py`, `admin.html`, `admin.js`): API FastAPI para gestionar productos, fotos y datos de contacto sin tocar código.
+1. **Web pública estática** (`index.html`, `styles.css`, `script.js`): catálogo con carruseles de fotos, secciones dinámicas por categoría, preguntas frecuentes, formulario que arma el mensaje de WhatsApp y SEO técnico.
+2. **Backend + panel** (`backend/main.py`, `backend/database.py`, `admin.html`, `admin.js`): API FastAPI con SQLite para gestionar categorías, productos, fotos, precios y datos de contacto sin tocar código.
 
 El backend sirve también la web estática, así que en local todo funciona desde un solo servidor. Si no hay backend disponible (por ejemplo en GitHub Pages), la web usa las copias estáticas `catalog.json` y `config.public.json`.
 
@@ -51,7 +50,7 @@ uvicorn backend.main:app --reload --port 8000
 - Panel de administración: <http://localhost:8000/admin.html>
 - Documentación interactiva de la API: <http://localhost:8000/docs>
 
-La primera vez se crea `backend/config.json` a partir de `backend/config.example.json`. **Cambia su `adminToken`** por uno largo y secreto (o define la variable de entorno `ALMAS_ADMIN_TOKEN`).
+La primera vez se crea `backend/config.json` a partir de `backend/config.example.json` y la base `backend/almas.db` se siembra automáticamente con `backend/products.json` (o `catalog.json`) y los contactos de `config.json`. **Cambia su `adminToken`** por uno largo y secreto (o define la variable de entorno `ALMAS_ADMIN_TOKEN`).
 
 ### Solo estático (como en GitHub Pages)
 
@@ -68,10 +67,12 @@ Abre <http://localhost:8080>. El catálogo se carga desde `catalog.json` y los c
 | `index.html` | Contenido, metadatos SEO y datos estructurados (JSON-LD). |
 | `styles.css` | Diseño completo, responsive y accesible. |
 | `script.js` | Contacto, menú, animaciones, catálogo, carruseles y formulario. |
-| `admin.html`, `admin.js` | Panel de gestión (productos, fotos, configuración). |
+| `admin.html`, `admin.js` | Panel de gestión aparte (categorías, productos, fotos, orden, configuración). |
 | `backend/main.py` | API FastAPI: catálogo, configuración, subida de imágenes (convertidas a WebP) y servidor estático. |
+| `backend/database.py` | Capa SQLite (esquema, CRUD, orden, texto alternativo de fotos y exportación estática). |
+| `backend/almas.db` | Base de datos SQLite (**no se versiona**; se crea y siembra sola). |
 | `backend/convert_images.py` | Utilidad para convertir a WebP imágenes que se añadan a mano al repositorio. |
-| `backend/products.json` | Catálogo editable: categorías, productos, precios y rutas de fotos. |
+| `backend/products.json` | Datos iniciales del catálogo: solo se usa para sembrar SQLite la primera vez. |
 | `backend/config.json` | Configuración local con `adminToken` (**no se versiona**; se crea solo). |
 | `backend/config.example.json` | Plantilla versionada de la configuración. |
 | `backend/requirements.txt` | Dependencias del backend. |
@@ -99,28 +100,36 @@ El token se guarda en `localStorage` de ese navegador. `admin.html` incluye `noi
 
 ### 3.2 Qué puedes hacer desde el panel
 
-- **Configuración:** WhatsApp (solo dígitos), teléfono visible, Instagram y mensaje por defecto. Al guardar se actualizan `config.public.json` y la web.
-- **Productos:** elegir categoría, editar nombre, precio, moneda, etiqueta, tipo, descripción y fotos; añadir fotos subiéndolas o pegando una ruta `assets/...`; eliminar productos.
-- **Añadir producto:** crear uno nuevo con varias fotos a la vez.
-- **Categorías:** crear una categoría nueva con nombre y aviso opcional.
+- **Configuración:** WhatsApp (solo dígitos), teléfono visible, Instagram y mensaje por defecto. Al guardar se actualizan la base SQLite y `config.public.json`.
+- **Categorías:** crear, renombrar, editar el aviso, cambiar el orden y eliminar. Cada categoría crea automáticamente su propia sección en la web, con el mismo estilo y el divisor de hilo entre secciones. Si dejas vacío el ID, se genera a partir del nombre.
+- **Productos:** seleccionar categoría, crear, editar nombre, precio, moneda, etiqueta, tipo, descripción, subir varias fotos, moverlas de orden, cambiar la portada (la primera foto) y escribir el texto alternativo (“nombre”) de cada foto; reordenar y eliminar productos.
 - **Subir imagen suelta:** obtener la ruta de una imagen para usarla luego.
 
 ### 3.3 Datos y API
 
-- **Almacenamiento:** `backend/products.json` y `backend/config.json` (JSON con escritura atómica; sin base de datos).
-- **Sincronización estática:** cada cambio en productos o configuración reescribe `catalog.json` y `config.public.json` en la raíz. Si haces el cambio en local y haces `git push`, GitHub Pages queda actualizado.
-- **Subidas:** las imágenes se validan con Pillow, se redimensionan (máximo 1600 px por lado), se convierten a WebP optimizado (calidad 80, método 6) y se guardan en `assets/uploads/`. Si añades una imagen a mano al repositorio, conviértela con `python backend/convert_images.py --dir assets --replace` (o pasando archivos sueltos) y actualiza las rutas en `backend/products.json` y `catalog.json`.
+- **Almacenamiento:** SQLite en `backend/almas.db` (tablas `categories`, `products`, `product_images` y `settings`). Es suficiente para este proyecto: un solo panel de administración, pocos productos y sin necesidad de servidor de base de datos aparte. `backend/products.json` queda solo como semilla inicial. El archivo está en `.gitignore` para no versionar datos locales.
+- **Sincronización estática:** cada cambio en categorías, productos o configuración reescribe `catalog.json` y `config.public.json` en la raíz. Si haces el cambio en local y haces `git push`, GitHub Pages queda actualizado.
+- **Subidas:** las imágenes se validan con Pillow, se redimensionan (máximo 1600 px por lado), se convierten a WebP optimizado (calidad 80, método 6) y se guardan en `assets/uploads/`. Si añades una imagen a mano al repositorio, conviértela con `python backend/convert_images.py --dir assets --replace` (o pasando archivos sueltos).
 - **Endpoints principales:**
-  - `GET /api/health`, `GET /api/config`, `GET /api/products`, `GET /api/products/{categoria}`
-  - `PUT /api/config` · protegido con `Authorization: Bearer <token>`
-  - `POST /api/products/{categoria}` · `PUT /api/products/{categoria}/{id}` · `DELETE /api/products/{categoria}/{id}`
-  - `POST /api/categories` · `POST /api/upload` · `GET /api/admin/verify`
-- **Rutas internas bloqueadas:** `/backend/*` y archivos ocultos (`.git`, `.gitignore`…) devuelven 404 aunque el backend sirva la raíz del repo, para no exponer `config.json` ni `products.json`.
+  - Públicos: `GET /api/health`, `GET /api/config`, `GET /api/products`, `GET /api/products/{categoria}`
+  - Configuración: `PUT /api/config` · protegido con `Authorization: Bearer <token>`
+  - Categorías: `POST /api/categories`, `PUT /api/categories/{id}`, `DELETE /api/categories/{id}`, `PUT /api/categories/order`
+  - Productos: `POST /api/products/{categoria}`, `PUT /api/products/{categoria}/{id}`, `DELETE /api/products/{categoria}/{id}`, `PUT /api/products/{categoria}/order`
+  - Imágenes y admin: `POST /api/upload`, `GET /api/admin/verify`
+- **Rutas internas bloqueadas:** `/backend/*`, archivos ocultos y archivos `.db` devuelven 404 aunque el backend sirva la raíz del repo, para no exponer `config.json`, `almas.db` ni el código del backend.
 - **Variables de entorno:**
   - `ALMAS_ADMIN_TOKEN`: token del panel (tiene prioridad sobre `config.json`). Recomendado en producción.
+  - `ALMAS_DB_FILE`: ruta alternativa para el archivo SQLite.
   - `ALMAS_CORS_ORIGINS`: orígenes permitidos separados por coma. Por defecto `*`.
+- **Copias de seguridad:** respalda `backend/almas.db` (o haz `sqlite3 backend/almas.db ".backup copia.db"`), `backend/config.json` y `assets/uploads/`.
 
-### 3.4 Fotos actuales
+### 3.4 Panel aparte, no sección oculta en la web
+
+El panel vive en `admin.html` (`noindex`, sin enlace desde la web pública). No conviene poner una sección de edición dentro de la página pública ni pedir login a los visitantes: la web pública es estática y no puede proteger escrituras por sí sola; todo lo que se publique en el HTML/JS es visible para cualquiera. El panel aparte mantiene la tienda ligera, sin fricción para las clientas, y concentra el acceso protegido en una sola URL que habla con la API.
+
+**Límite importante:** GitHub Pages solo sirve archivos estáticos, así que **no puede ejecutar FastAPI ni SQLite**. El panel funcionará cuando el backend esté alojado en un servidor Python con disco persistente (VPS, Render, Railway, Fly.io, etc.). Mientras tanto, la web de GitHub Pages sigue usando `catalog.json` y `config.public.json`, que el backend actualiza al guardar.
+
+### 3.5 Fotos actuales
 
 - **Blusas → Top (14 USD):** `top-1.webp` (espejo con top rosa), `top-2.webp` (detalle del top rosa) y `top-3.webp` (Malecón, top borgoña).
 - **Blusas → Blusa de coral (20 USD):** `blusa-coral-1.webp`, `blusa-coral-2.webp`, `blusa-coral-3.webp` (turquesa).
@@ -130,7 +139,7 @@ El token se guarda en `localStorage` de ese navegador. `admin.html` incluye `noi
 
 Todas las piezas se anuncian como **trabajos por encargo** (barra superior, héroe, sección de colección, descripciones de producto y JSON-LD). Las fotos se pueden cambiar o añadir desde el panel de administración y se sirven en WebP para cargar más rápido. El fondo del sitio vive en una capa fija propia con `transform: translateZ(0)` y `100lvh` en lugar de `background-attachment: fixed`, para que el navegador móvil no lo repinte ni lo redimensione al hacer scroll.
 
-### 3.5 Contacto
+### 3.6 Contacto
 
 El fallback sin JavaScript está en `index.html` (enlaces `data-wa-link` / `data-ig-link` y textos del pie). Si algún día sirves la web sin backend ni `config.public.json`, actualiza también esos valores y el `CONFIG` de `script.js`:
 
@@ -160,7 +169,7 @@ pip install -r backend/requirements.txt
 ALMAS_ADMIN_TOKEN="tu-token-largo" uvicorn backend.main:app --host 0.0.0.0 --port $PORT
 ```
 
-El backend sirve la web y la API en el mismo dominio. Define un disco persistente para `backend/products.json`, `backend/config.json` y `assets/uploads/` si quieres conservar los cambios entre despliegues.
+El backend sirve la web y la API en el mismo dominio. Define un disco persistente para `backend/almas.db`, `backend/config.json` y `assets/uploads/` si quieres conservar los cambios entre despliegues. Sin ese disco, la base SQLite y las fotos subidas se pierden al redeployar (aunque `catalog.json`, `config.public.json` y los archivos del repo sigan estando).
 
 ### Backend separado (API en otro dominio)
 
@@ -172,7 +181,7 @@ El backend sirve la web y la API en el mismo dominio. Define un disco persistent
   ```
 
   (En el panel también puedes escribir la URL de la API en el campo “URL de la API”.)
-- Las fotos subidas viven en el servidor del backend: `catalog.json` guardará rutas `assets/uploads/...` que la web estática no verá salvo que uses la URL completa de la API o subas las fotos al repositorio.
+- Las fotos subidas viven en el servidor del backend (`assets/uploads/`). La web resuelve automáticamente esas rutas contra la URL de la API (`window.ALMAS_API_BASE` o `window.ALMAS_MEDIA_BASE`). Si la API y la web están en dominios distintos, define `window.ALMAS_API_BASE` en `index.html` y `admin.html` antes de cargar `script.js` / `admin.js`.
 
 ### Dominio propio
 
@@ -284,7 +293,7 @@ Cada artículo debe enlazar a la colección y a WhatsApp, y responder una duda r
 - Actualiza el catálogo desde el panel y haz `git push` para reflejar los cambios en GitHub Pages.
 - Renueva fotos cada temporada (desde el panel, sin tocar código).
 - Mantén el sitemap y `lastmod` al día.
-- Haz copia de seguridad de `backend/products.json`, `backend/config.json` y `assets/uploads/` antes de cada cambio grande.
+- Haz copia de seguridad de `backend/almas.db`, `backend/config.json` y `assets/uploads/` antes de cada cambio grande.
 
 ---
 

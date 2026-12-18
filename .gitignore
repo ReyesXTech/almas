@@ -9,5 +9,11 @@ __pycache__/
 *.pyc
 *.pyo
 
+# Base de datos SQLite local (se crea sola y se siembra desde products.json)
+backend/almas.db
+backend/almas.db-wal
+backend/almas.db-shm
+backend/*.db
+
 # Imágenes subidas desde el panel de administración
 assets/uploads/

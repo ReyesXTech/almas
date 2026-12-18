@@ -18,6 +18,14 @@ const CONFIG = {
 // Si alojas el frontend en GitHub Pages y la API en otro servidor, define
 // window.ALMAS_API_BASE = "https://tu-api..." antes de cargar script.js.
 const API_BASE = String(window.ALMAS_API_BASE || "").replace(/\/$/, "");
+// Las fotos subidas viven en el backend; si el frontend está en otro dominio
+// (GitHub Pages), se resuelven contra la URL de la API.
+const MEDIA_BASE = String(window.ALMAS_MEDIA_BASE || API_BASE || "").replace(/\/$/, "");
+function resolveMedia(src) {
+  if (typeof src !== "string" || !src) return src;
+  if (MEDIA_BASE && src.startsWith("assets/uploads/")) return `${MEDIA_BASE}/${src}`;
+  return src;
+}
 
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => Array.from(scope.querySelectorAll(selector));
@@ -550,13 +558,15 @@ function buildCarousel(product) {
   const images = (Array.isArray(product.images) ? product.images : []).filter(
     (src) => typeof src === "string" && src.trim()
   );
+  const alts = Array.isArray(product.imageAlts) ? product.imageAlts : [];
   const slides = images.length ? images : [""];
   const multiple = slides.length > 1;
 
   const slideMarkup = slides
     .map((src, index) => {
-      const alt = slides.length > 1 ? `${name} — foto ${index + 1} de ${slides.length}` : name;
-      const source = src || PHOTO_PLACEHOLDER;
+      const customAlt = typeof alts[index] === "string" ? alts[index].trim() : "";
+      const alt = customAlt || (slides.length > 1 ? `${name} — foto ${index + 1} de ${slides.length}` : name);
+      const source = src ? resolveMedia(src) : PHOTO_PLACEHOLDER;
       return `
           <div class="product-carousel__slide">
             <img src="${esc(source)}" alt="${esc(alt)}" loading="lazy" decoding="async" width="800" height="1000"${src ? ' data-fallback="1"' : ""}>
@@ -624,34 +634,45 @@ function fillProductSelect(products) {
   }
 }
 
+const YARN_DIVIDER_MARKUP = `
+  <div class="yarn-divider yarn-divider--inner" aria-hidden="true">
+    <span class="yarn-thread"></span>
+    <svg class="yarn-sun" viewBox="0 0 48 48" fill="none">
+      <circle cx="24" cy="24" r="7.5" stroke="currentColor" stroke-width="2"/>
+      <path d="M24 21.4a3.6 3.6 0 0 1 0 7.2" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+      <path d="M24 12.5v-3M24 38.5v-3M12.5 24h-3M38.5 24h-3M16.6 16.6l-2.1-2.1M33.5 33.5l-2.1-2.1M31.4 16.6l2.1-2.1M14.5 33.5l2.1-2.1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+    <span class="yarn-thread"></span>
+  </div>`;
+
 function renderCatalog(data) {
   const container = $("#collection-categories");
   if (!container) return;
   const categories = Array.isArray(data && data.categories) ? data.categories : [];
   const allProducts = [];
 
-  const html = categories
-    .map((category) => {
-      const products = Array.isArray(category.products) ? category.products : [];
-      products.forEach((product) => allProducts.push(product));
-      const cards = products.map((product) => buildProductCard(product)).join("");
-      const disclaimer = category.disclaimer
-        ? `<p class="category-disclaimer">${esc(category.disclaimer)}</p>`
-        : "";
-      return `
-      <div class="category-block reveal" data-category="${esc(category.id || "")}">
+  const blocks = categories.map((category, categoryIndex) => {
+    const products = Array.isArray(category.products) ? category.products : [];
+    products.forEach((product) => allProducts.push(product));
+    const cards = products.map((product) => buildProductCard(product)).join("");
+    const disclaimer = category.disclaimer
+      ? `<p class="category-disclaimer">${esc(category.disclaimer)}</p>`
+      : "";
+    const categoryId = String(category.id || `categoria-${categoryIndex + 1}`).replace(/[^a-z0-9-]/gi, "-");
+    const headingId = `categoria-${categoryId}-titulo`;
+    return `
+      <section class="category-block reveal" data-category="${esc(category.id || "")}" aria-labelledby="${esc(headingId)}">
         <div class="category-head">
-          <h3 class="category-title">${esc(category.name || category.id || "Colección")}</h3>
+          <h3 class="category-title" id="${esc(headingId)}">${esc(category.name || category.id || "Colección")}</h3>
         </div>
         ${disclaimer}
         <div class="product-grid">${
           cards || `<p class="category-empty">Pronto añadiremos piezas a esta sección.</p>`
         }</div>
-      </div>`;
-    })
-    .join("");
+      </section>`;
+  });
 
-  container.innerHTML = html;
+  container.innerHTML = blocks.join(YARN_DIVIDER_MARKUP);
   container.querySelectorAll(".product-card").forEach(bindCarousel);
   fillProductSelect(allProducts);
   refreshReveal(container);

@@ -72,6 +72,7 @@
     button { font: inherit; cursor: pointer; }
     .btn { display: inline-flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.62rem 1.15rem; margin-top: 1rem; border: 0; border-radius: 999px; background: var(--ink); color: var(--paper); font-weight: 600; font-size: 0.88rem; transition: background-color 0.2s; }
     .btn:hover { background: #3d2a24; }
+    .btn:disabled { opacity: 0.55; cursor: wait; }
     .btn--primary { background: var(--terracotta); color: #fff; }
     .btn--primary:hover { background: var(--terracotta-dark); }
     .btn--ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
@@ -80,16 +81,20 @@
     .btn--danger:hover { background: #8f3527; }
     .btn--small { margin-top: 0; padding: 0.42rem 0.85rem; font-size: 0.8rem; }
     .list { display: grid; gap: 0.7rem; margin-top: 1rem; }
-    .product-row { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; padding: 0.75rem; border: 1px solid var(--line-soft); border-radius: 12px; background: #fff; }
+    .product-row, .category-row { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; padding: 0.75rem; border: 1px solid var(--line-soft); border-radius: 12px; background: #fff; }
     .product-row img { width: 60px; height: 75px; object-fit: cover; border-radius: 8px; background: var(--sand); flex: none; }
-    .product-row .info { flex: 1 1 200px; min-width: 0; }
-    .product-row .info small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 0.15rem; }
-    .product-row .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .product-row .info, .category-row .info { flex: 1 1 200px; min-width: 0; }
+    .product-row .info small, .category-row .info small { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 0.15rem; }
+    .product-row .actions, .category-row .actions { display: flex; gap: 0.4rem; flex-wrap: wrap; align-items: center; }
     .editor { margin-top: 0.6rem; padding: 0.9rem; border: 1px dashed var(--line); border-radius: 12px; background: var(--cream); }
-    .images { display: flex; flex-wrap: wrap; gap: 0.55rem; margin-top: 0.5rem; }
-    .thumb { position: relative; width: 78px; }
-    .thumb img { width: 78px; height: 96px; object-fit: cover; border-radius: 8px; display: block; background: var(--sand); border: 1px solid var(--line-soft); }
-    .thumb button { position: absolute; top: -6px; right: -6px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: var(--danger); color: #fff; font-size: 0.8rem; line-height: 1; }
+    .image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 0.7rem; margin-top: 0.5rem; }
+    .image-card { display: flex; flex-direction: column; gap: 0.4rem; padding: 0.45rem; border: 1px solid var(--line-soft); border-radius: 10px; background: #fff; }
+    .image-card img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 8px; background: var(--sand); display: block; }
+    .image-card input { padding: 0.35rem 0.45rem; font-size: 0.75rem; }
+    .image-card .img-actions { display: flex; gap: 0.25rem; justify-content: center; }
+    .image-card .img-actions button { border: 1px solid var(--line); background: var(--cream); border-radius: 6px; padding: 0.2rem 0.45rem; font-size: 0.75rem; line-height: 1.3; }
+    .image-card .img-actions button[data-role="remove"] { color: var(--danger); border-color: rgba(176, 74, 58, 0.35); }
+    .image-card .img-index { font-size: 0.68rem; color: var(--muted); text-align: center; }
     .inline-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin-top: 0.8rem; }
     .inline-actions input[type="file"], .inline-actions input[type="text"] { width: auto; flex: 1 1 190px; }
     .hint { font-size: 0.8rem; color: var(--muted); margin-top: 0.4rem; }
@@ -98,6 +103,10 @@
     .toast.is-error { background: var(--danger); }
     .divider { height: 1px; background: var(--line-soft); margin: 1.2rem 0; }
     code { background: var(--sand); padding: 0.1rem 0.35rem; border-radius: 5px; font-size: 0.85em; }
+    .actions-cell { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+    .icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: 0.78rem; line-height: 1; }
+    .icon-btn:hover { background: var(--cream); }
+    .icon-btn:disabled { opacity: 0.35; cursor: default; }
   </style>
 </head>
 <body>
@@ -105,7 +114,7 @@
     <header class="topbar">
       <div>
         <h1>🧶 Admin · Alma's</h1>
-        <p>Gestiona productos, fotos y datos de contacto de la web.</p>
+        <p>Categorías, productos, fotos, precios y datos de contacto de la web.</p>
       </div>
       <div>
         <span class="badge-api" id="api-status">Comprobando API…</span>
@@ -118,7 +127,7 @@
     <!-- ACCESO -->
     <section class="card" id="login-card">
       <h2>🔐 Acceso</h2>
-      <p>Pega el <code>adminToken</code> de <code>backend/config.json</code> (o la variable <code>ALMAS_ADMIN_TOKEN</code>). Se guarda solo en este navegador.</p>
+      <p>Solo para administración. Pega el <code>adminToken</code> de <code>backend/config.json</code> (o la variable <code>ALMAS_ADMIN_TOKEN</code>). Se guarda solo en este navegador.</p>
       <div class="row">
         <div>
           <label for="token">Token de administrador</label>
@@ -159,6 +168,32 @@
         <button class="btn btn--primary" id="btn-save-config" type="button">Guardar configuración</button>
       </section>
 
+      <!-- CATEGORÍAS -->
+      <section class="card">
+        <h2>🗂️ Categorías</h2>
+        <p>Cada categoría aparece en la web como una sección propia con el mismo estilo, separada por el divisor de hilo. Puedes cambiar su orden, nombre y aviso.</p>
+        <div class="list" id="category-list"></div>
+
+        <div class="divider"></div>
+
+        <h3>Añadir categoría</h3>
+        <div class="row">
+          <div>
+            <label for="new-cat-id">ID (opcional; se genera del nombre)</label>
+            <input type="text" id="new-cat-id" placeholder="ej. mantas">
+          </div>
+          <div>
+            <label for="new-cat-name">Nombre visible</label>
+            <input type="text" id="new-cat-name" placeholder="Mantas">
+          </div>
+          <div>
+            <label for="new-cat-disclaimer">Aviso (opcional)</label>
+            <input type="text" id="new-cat-disclaimer" placeholder="Las fotos son ejemplos de encargos…">
+          </div>
+        </div>
+        <button class="btn btn--primary" id="btn-add-category" type="button">Crear categoría</button>
+      </section>
+
       <!-- PRODUCTOS -->
       <section class="card">
         <h2>📦 Productos</h2>
@@ -171,7 +206,7 @@
         <h3>Añadir producto</h3>
         <div class="row">
           <div>
-            <label for="new-id">ID (minúsculas, sin espacios)</label>
+            <label for="new-id">ID (opcional; se genera del nombre)</label>
             <input type="text" id="new-id" placeholder="ej. top-verde">
           </div>
           <div>
@@ -191,7 +226,7 @@
             <input type="text" id="new-badge" placeholder="Nuevo, Más pedido…">
           </div>
           <div>
-            <label for="new-category">Tipo</label>
+            <label for="new-category">Tipo (opcional)</label>
             <input type="text" id="new-category" value="prendas" placeholder="prendas, accesorios, regalos">
           </div>
         </div>
@@ -200,26 +235,6 @@
         <label for="new-images">Fotos (puedes elegir varias)</label>
         <input type="file" id="new-images" accept="image/*" multiple>
         <button class="btn btn--primary" id="btn-add-product" type="button">Crear producto</button>
-      </section>
-
-      <!-- CATEGORÍAS -->
-      <section class="card">
-        <h2>🗂️ Añadir categoría</h2>
-        <div class="row">
-          <div>
-            <label for="new-cat-id">ID (minúsculas, sin espacios)</label>
-            <input type="text" id="new-cat-id" placeholder="ej. mantas">
-          </div>
-          <div>
-            <label for="new-cat-name">Nombre visible</label>
-            <input type="text" id="new-cat-name" placeholder="Mantas">
-          </div>
-          <div>
-            <label for="new-cat-disclaimer">Aviso (opcional)</label>
-            <input type="text" id="new-cat-disclaimer" placeholder="Las fotos son ejemplos de encargos…">
-          </div>
-        </div>
-        <button class="btn btn--primary" id="btn-add-category" type="button">Crear categoría</button>
       </section>
 
       <!-- SUBIDA SUELTA -->
